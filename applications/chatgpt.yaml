@@ -1,0 +1,12 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: chatgpt
+name: ChatGPT
+category: ai-assistant
+match:
+  hostnames:
+    - names:
+        - chatgpt.com
+        - oaistatic.com
+        - oaiusercontent.com
+      reference: https://help.openai.com/en/articles/9247338-network-recommendations-for-chatgpt-errors-on-web-and-apps
