@@ -1,0 +1,13 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: prime-video
+name: Prime Video
+category: video-streaming
+match:
+  hostnames:
+    - names:
+        - primevideo.com
+        - amazonvideo.com
+        - aiv-cdn.net
+        - pv-cdn.net
+      reference: https://github.com/v2fly/domain-list-community/blob/2c22408bf551d648cad456c14499ca7a508e8952/data/primevideo

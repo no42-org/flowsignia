@@ -1,0 +1,15 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: twitch
+name: Twitch
+category: video-streaming
+match:
+  hostnames:
+    - names:
+        - twitch.tv
+        - ext-twitch.tv
+        - jtvnw.net
+        - ttvnw.net
+        - twitchcdn.net
+        - twitchsvc.net
+      reference: https://github.com/v2fly/domain-list-community/blob/2c22408bf551d648cad456c14499ca7a508e8952/data/twitch
