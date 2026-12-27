@@ -1,0 +1,31 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+
+[project]
+name = "flowsignia"
+version = "0.0.0"
+description = "Open application signatures for network flows"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.scripts]
+flowsignia-build = "flowsignia.build:main"
+
+[dependency-groups]
+dev = ["jsonschema", "pytest", "pyyaml", "ruff"]
+
+[build-system]
+requires = ["uv_build==0.14.0"]
+build-backend = "uv_build"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM"]
