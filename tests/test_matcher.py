@@ -55,3 +55,28 @@ def test_unknown_required_source_is_refused(cases):
     path.write_text(path.read_text().replace("[github-meta]", "[nowhere]"))
     with pytest.raises(Invalid, match="cases/catalogue/github.yaml: .* unknown source nowhere"):
         compile_cases(cases, RELEASE)
+
+
+@pytest.mark.parametrize(
+    ("old", "new", "words"),
+    [
+        ("{id: github, evidence: hostname}}", "{id: github, evidence: hostname}", "not valid YAML"),
+        ("expect:", "expected:", "'expect' is a required property"),
+        ("{id: github, evidence: hostname}", "github", "'github' is not of type"),
+        ("evidence: hostname", "evidence: luck", "'luck' is not one of"),
+        ("dst_addr", "dst_address", "'dst_addr' is a required property"),
+    ],
+)
+def test_mistake_in_a_case_names_the_file(cases, old, new, words):
+    path = cases / "cases/catalogue/github.yaml"
+    path.write_text(path.read_text().replace(old, new, 1))
+    with pytest.raises(Invalid) as problem:
+        compile_cases(cases, RELEASE)
+    assert "cases/catalogue/github.yaml: " in str(problem.value)
+    assert words in str(problem.value)
+
+
+def test_empty_case_file_is_refused(cases):
+    (cases / "cases/catalogue/github.yaml").write_text("")
+    with pytest.raises(Invalid, match="cases/catalogue/github.yaml: "):
+        compile_cases(cases, RELEASE)

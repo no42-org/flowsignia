@@ -4,6 +4,7 @@ import copy
 import http.server
 import json
 import threading
+import time
 
 import pytest
 
@@ -152,6 +153,16 @@ def test_accept_does_not_help_an_unusable_list(previous, one):
     assert done["sources"]["one"]["state"] == "kept"
 
 
+@pytest.mark.parametrize("two", [["192.0.2.1/32", *TWO], Refused("unreachable")])
+def test_except_leaves_out_the_prefixes_of_another_source(two):
+    catalogue = copy.deepcopy(CATALOGUE)
+    catalogue["applications"][0]["match"]["addresses"][0]["except"] = "two"
+    earlier = complete(catalogue, None, serve(one=OLD, two=["192.0.2.1/32", *TWO]), set(), EARLIER)
+    done = complete(catalogue, earlier, serve(one=OLD, two=two), set(), NOW)
+    assert ranges(done, 0) == [OLD[0], *OLD[2:]]
+    assert done["sources"]["one"]["state"] == "fresh"
+
+
 @pytest.fixture
 def web(monkeypatch):
     """Serve a dict of path to answer on localhost, and let the tool use plain http for it."""
@@ -166,6 +177,10 @@ def web(monkeypatch):
             else:
                 self.send_response(200 if answer is not None else 404)
             self.end_headers()
+            if self.path == "/slow":
+                for _ in range(40):
+                    self.wfile.write(b" ")
+                    time.sleep(0.05)
             if isinstance(answer, bytes):
                 self.wfile.write(answer)
 
@@ -213,6 +228,16 @@ def test_fetch_refuses(web, monkeypatch, path, words):
         fetch(key)
 
 
+def test_fetch_gives_up_on_a_server_that_never_pauses_but_never_ends(web, monkeypatch):
+    address, pages = web
+    pages["/slow"] = b"{}"
+    monkeypatch.setattr(build, "DOWNLOAD_SECONDS", 0.3)
+    start = time.monotonic()
+    with pytest.raises(Refused, match="longer than 0.3 seconds"):
+        fetch({"urls": [f"{address}/slow"]})
+    assert time.monotonic() - start < 1
+
+
 def test_fetch_refuses_plain_http():
     with pytest.raises(Refused, match="not https"):
         fetch({"urls": ["http://127.0.0.1:9/list"]})
@@ -255,6 +280,7 @@ def test_command_uses_its_last_output_as_previous(files, monkeypatch, capsys):
     [
         ("{", []),
         ("[]", []),
+        ('{"format_version": "1.0.0", "rules": {}, "catalogue": {"cases": []}}', []),
         (json.dumps({**CATALOGUE, "format_version": "2.0.0"}), []),
         (json.dumps(CATALOGUE), ["--accept", "nowhere"]),
         (json.dumps(CATALOGUE), ["--previous", "/nonexistent.json"]),

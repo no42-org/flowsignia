@@ -11,7 +11,7 @@ from pathlib import Path
 import yaml
 from jsonschema import Draft202012Validator
 
-from flowsignia.build import conflicts
+from flowsignia.build import conflicts, unfit
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "schema/catalogue.schema.json").read_text())
@@ -68,18 +68,19 @@ def compile_cases(root: Path, catalogue: dict) -> dict:
 
     `rules` holds a small catalogue of its own. The cases of `catalogue` belong to `catalogue`.
     """
-    rules = yaml.safe_load((root / "cases/rules.yaml").read_text())
-    problems = [
-        f"cases/rules.yaml: {error.message}"
-        for error in Draft202012Validator(SCHEMA).iter_errors(rules["catalogue"])
-    ]
+    problems: list[str] = []
+    rules = _read(root, "cases/rules.yaml", problems)
+    rules = rules if isinstance(rules, dict) else {}
+    problems += _misfits("cases/rules.yaml: catalogue", rules.get("catalogue"), "")
+    problems += _misfits("cases/rules.yaml: cases", rules.get("cases"), "#/$defs/cases")
     cases = []
-    for path in sorted((root / "cases/catalogue").glob("*.yaml")):
-        for case in yaml.safe_load(path.read_text()):
+    for path in _files(root, "cases/catalogue", problems):
+        content = _read(root, path, problems)
+        misfits = _misfits(path, content, "#/$defs/cases")
+        problems += misfits
+        for case in [] if misfits else content:
             for source in set(case.get("requires", [])) - set(catalogue["sources"]):
-                problems.append(
-                    f"cases/catalogue/{path.name}: {case['name']}: unknown source {source}"
-                )
+                problems.append(f"{path}: {case['name']}: unknown source {source}")
             cases.append(_with_all_answers(case))
 
     answers = {side: {_id(case, side) for case in cases} for side in ANSWERS}
@@ -113,45 +114,76 @@ def _id(case: dict, side: str) -> str | None:
     return answer and answer["id"]
 
 
+class _Loader(yaml.SafeLoader):
+    """Refuses a repeated key, of which YAML would silently drop all but the last."""
+
+    def construct_mapping(self, node, deep=False):
+        keys = [self.construct_object(key, deep=True) for key, _ in node.value]
+        for key in keys:
+            if keys.count(key) > 1:
+                raise yaml.YAMLError(f"repeated key {key}")
+        return super().construct_mapping(node, deep)
+
+
+def _read(root: Path, path: str, problems: list[str]) -> object:
+    """Return the content of a YAML file, or None after adding to `problems`."""
+    try:
+        return yaml.load((root / path).read_text(), _Loader)
+    except yaml.YAMLError as error:
+        problems.append(f"{path}: not valid YAML: {error}")
+        return None
+
+
+def _files(root: Path, folder: str, problems: list[str]) -> list[str]:
+    paths = sorted(path for path in (root / folder).iterdir() if not path.name.startswith("."))
+    problems += [
+        f"{folder}/{path.name}: the name must end in .yaml"
+        for path in paths
+        if path.suffix != ".yaml"
+    ]
+    return [f"{folder}/{path.name}" for path in paths if path.suffix == ".yaml"]
+
+
+def _misfits(name: str, content: object, part: str) -> list[str]:
+    """Return one line per mistake against a part of the schema, such as `#/$defs/case`."""
+    schema = {"$ref": part, "$defs": SCHEMA["$defs"]} if part else SCHEMA
+    lines = []
+    for error in Draft202012Validator(schema).iter_errors(content):
+        where = ".".join(str(step) for step in error.absolute_path)
+        lines.append(f"{name}: {where}: {error.message}" if where else f"{name}: {error.message}")
+    return lines
+
+
 def _load(root: Path, folder: str, kind: str, problems: list[str]) -> dict[str, dict]:
     """Return the entries of one folder that fit the schema, by ID and sorted."""
-    schema = {"$ref": f"#/$defs/{kind}", "$defs": SCHEMA["$defs"]}
     entries = {}
-    for path in sorted((root / folder).glob("*.yaml")):
-        name = f"{folder}/{path.name}"
-        try:
-            entry = yaml.safe_load(path.read_text())
-        except yaml.YAMLError as error:
-            problems.append(f"{name}: not valid YAML: {error}")
+    for path in _files(root, folder, problems):
+        known = len(problems)
+        entry = _read(root, path, problems)
+        if len(problems) > known:
             continue
-        if not isinstance(entry, dict) or entry.get("id") != path.stem:
-            problems.append(f"{name}: the id does not match the file name")
+        id = Path(path).stem
+        if not isinstance(entry, dict) or entry.get("id") != id:
+            problems.append(f"{path}: the id does not match the file name")
             continue
         if kind == "source":
             del entry["id"]
-        errors = list(Draft202012Validator(schema).iter_errors(entry))
-        for error in errors:
-            where = ".".join(str(part) for part in error.absolute_path)
-            problems.append(
-                f"{name}: {where}: {error.message}" if where else f"{name}: {error.message}"
-            )
-        if not errors:
-            entries[path.stem] = entry
+        misfits = _misfits(path, entry, f"#/$defs/{kind}")
+        problems += misfits
+        if not misfits:
+            entries[id] = entry
     return entries
 
 
 def _address_problems(item: dict, sources: dict) -> list[str]:
     if "source" not in item:
-        return [
-            f"{prefix} is not a network address, or not in its shortest form"
-            for prefix in item["prefixes"]
-            if not _is_network(prefix)
-        ]
+        return [problem for prefix in item["prefixes"] if (problem := _prefix_problem(prefix))]
     problems = []
     if "prefixes" in item:
         problems.append("must not list the prefixes of a source")
-    if item["source"] not in sources:
-        return [*problems, f"unknown source {item['source']}"]
+    unknown = {item["source"], item.get("except", item["source"])} - set(sources)
+    if unknown:
+        return [*problems, f"unknown source {', '.join(sorted(unknown))}"]
     takes_select = sources[item["source"]]["format"] in FORMATS_WITH_SELECT
     if takes_select and "select" not in item:
         problems.append(f"source {item['source']} needs a select")
@@ -160,11 +192,14 @@ def _address_problems(item: dict, sources: dict) -> list[str]:
     return problems
 
 
-def _is_network(prefix: str) -> bool:
+def _prefix_problem(prefix: str) -> str | None:
     try:
-        return str(ipaddress.ip_network(prefix)) == prefix
+        network = ipaddress.ip_network(prefix)
     except ValueError:
-        return False
+        return f"{prefix} is not a network address"
+    if str(network) != prefix:
+        return f"{prefix} is not in its shortest form, {network}"
+    return unfit(network)
 
 
 def main() -> int:

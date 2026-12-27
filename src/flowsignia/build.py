@@ -10,13 +10,15 @@ import json
 import os
 import re
 import sys
+import threading
 import urllib.request
 from collections.abc import Callable
-from ipaddress import ip_network
+from ipaddress import IPv4Network, IPv6Network, ip_network
 from pathlib import Path
 
 FORMAT_MAJOR = "1"
-TIMEOUT_SECONDS = 30
+SILENCE_SECONDS = 30
+DOWNLOAD_SECONDS = 120
 LARGEST_LIST = 64 * 1024 * 1024
 # Microsoft publishes its list under a new name each week and links to it from a fixed page.
 LIST_ON_PAGE = re.compile(r"https://download\.microsoft\.com/[^\"\s]+\.json")
@@ -140,15 +142,23 @@ def complete(
     """
     result = copy.deepcopy(catalogue)
     result["complete"] = True
-    for id, source in sorted(result["sources"].items()):
-        items = _items_of(result, id)
+    # A source that an item leaves out goes first, because its prefixes must be known by then.
+    order = sorted(result["sources"], key=lambda id: (_leaves_out(_items_of(result, id)), id))
+    for id in order:
+        source, items = result["sources"][id], _items_of(result, id)
         old = {_part(item): item.get("prefixes", []) for item in _items_of(previous, id)}
         known_conflicts = conflicts(result)
         reason, usable = None, True
         try:
             documents = fetch(source)
             for item in items:
-                item["prefixes"] = read_ranges(source["format"], item.get("select", []), documents)
+                left_out = {
+                    prefix
+                    for other in _items_of(result, item.get("except"))
+                    for prefix in other["prefixes"]
+                }
+                ranges = read_ranges(source["format"], item.get("select", []), documents)
+                item["prefixes"] = [prefix for prefix in ranges if prefix not in left_out]
             repeats = [text for text in conflicts(result) if text not in known_conflicts]
             reason = _suspicion(items, old) or next(iter(repeats), None)
         except Refused as error:
@@ -164,19 +174,23 @@ def complete(
     return result
 
 
-def _items_of(catalogue: dict | None, source: str) -> list[dict]:
+def _leaves_out(items: list[dict]) -> bool:
+    return any("except" in item for item in items)
+
+
+def _items_of(catalogue: dict | None, source: str | None) -> list[dict]:
     """Return the address items that take their prefixes from a source."""
     return [
         item
         for folder in ("applications", "networks")
         for entry in (catalogue or {}).get(folder, [])
         for item in entry.get("match", {}).get("addresses", [])
-        if item.get("source") == source
+        if "source" in item and item["source"] == source
     ]
 
 
 def _part(item: dict) -> tuple:
-    return tuple(item.get("select", []))
+    return (*item.get("select", []), item.get("except"))
 
 
 def _suspicion(items: list[dict], old: dict[tuple, list[str]]) -> str | None:
@@ -186,10 +200,17 @@ def _suspicion(items: list[dict], old: dict[tuple, list[str]]) -> str | None:
         if len(item["prefixes"]) * 2 < before:
             return f"less than half of the previous size: {len(item['prefixes'])} of {before}"
         for network in map(ip_network, item["prefixes"]):
-            if network.prefixlen < WIDEST[network.version]:
-                return f"too wide: {network}"
-            if any(network.version == p.version and network.overlaps(p) for p in PRIVATE):
-                return f"a private range: {network}"
+            if reason := unfit(network):
+                return reason
+    return None
+
+
+def unfit(network: IPv4Network | IPv6Network) -> str | None:
+    """Return why a prefix cannot belong to a public service, or None."""
+    if network.prefixlen < WIDEST[network.version]:
+        return f"too wide: {network}"
+    if any(network.version == p.version and network.overlaps(p) for p in PRIVATE):
+        return f"a private range: {network}"
     return None
 
 
@@ -219,11 +240,32 @@ def _refuse_insecure(url: str) -> None:
 
 
 def _download(url: str) -> bytes:
+    # The timeout of a socket starts again with every byte.
+    # Only a thread can be given up as a whole.
+    outcome: list[bytes | Refused] = []
+
+    def work():
+        try:
+            outcome.append(_request(url))
+        except Refused as error:
+            outcome.append(error)
+
+    thread = threading.Thread(target=work, daemon=True)
+    thread.start()
+    thread.join(DOWNLOAD_SECONDS)
+    if not outcome:
+        raise Refused(f"unreachable: {url}: longer than {DOWNLOAD_SECONDS} seconds")
+    if isinstance(outcome[0], Refused):
+        raise outcome[0]
+    return outcome[0]
+
+
+def _request(url: str) -> bytes:
     _refuse_insecure(url)
     request = urllib.request.Request(url, headers={"User-Agent": "flowsignia-build"})
     try:
         opener = urllib.request.build_opener(_SecureRedirects)
-        with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
+        with opener.open(request, timeout=SILENCE_SECONDS) as response:
             content = response.read(LARGEST_LIST + 1)
     except (OSError, http.client.HTTPException, ValueError) as error:
         raise Refused(f"unreachable: {url}: {error}") from error
@@ -281,6 +323,8 @@ def _read(path: Path) -> dict:
     version = catalogue.get("format_version", "") if isinstance(catalogue, dict) else ""
     if version.split(".")[0] != FORMAT_MAJOR:
         raise ValueError(f"{path} is not a catalogue of format {FORMAT_MAJOR}")
+    if missing := {"applications", "networks", "sources"} - set(catalogue):
+        raise ValueError(f"{path} is not a catalogue: it has no {', '.join(sorted(missing))}")
     return catalogue
 
 

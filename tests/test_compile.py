@@ -103,6 +103,8 @@ SOURCE = "sources/north-list.yaml"
         (ALPHA, lambda e: e["match"].update(hostnames=hostnames("Alpha.example")), "hostname"),
         (ALPHA, lambda e: e["match"].update(hostnames=hostnames(".alpha.example")), "hostname"),
         (ALPHA, lambda e: e["match"].update(addresses=prefixes("192.0.2.1/24")), "not a network"),
+        (ALPHA, lambda e: e["match"].update(addresses=prefixes("0.0.0.0/0")), "too wide"),
+        (ALPHA, lambda e: e["match"].update(addresses=prefixes("10.1.0.0/16")), "private"),
         (ALPHA, lambda e: e.update(replaced_by="nobody", retired=True), "replaced_by"),
         (NORTH, lambda e: e["match"].update(hostnames=hostnames("north.example")), "unexpected"),
         (
@@ -111,6 +113,11 @@ SOURCE = "sources/north-list.yaml"
             "unknown source",
         ),
         (NORTH, lambda e: e["match"]["addresses"][0].pop("select"), "select"),
+        (
+            NORTH,
+            lambda e: e["match"]["addresses"][0].update({"except": "nowhere"}),
+            "unknown source",
+        ),
         (
             NORTH,
             lambda e: e["match"]["addresses"][0].update(prefixes=["192.0.2.0/24"]),
@@ -132,6 +139,18 @@ def test_invalid_entry_is_refused(tree, build, path, change, words):
 def test_broken_yaml_is_refused(tree, build):
     tree[ALPHA] = "id: [alpha"
     assert ALPHA in refused(build, tree)
+
+
+def test_repeated_key_is_refused(tree, build):
+    tree[ALPHA] = yaml.safe_dump(tree[ALPHA]) + "name: Again\n"
+    problems = refused(build, tree)
+    assert ALPHA in problems
+    assert "repeated key name" in problems
+
+
+def test_file_with_another_ending_is_refused(tree, build):
+    tree["applications/gamma.yml"] = application("gamma", hostnames=hostnames("gamma.example"))
+    assert "applications/gamma.yml: the name must end in .yaml" in refused(build, tree)
 
 
 def test_every_problem_is_reported(tree, build):

@@ -31,6 +31,19 @@ def test_new_id_is_fine(repository):
     assert missing_ids(repository, "main") == []
 
 
+def test_id_that_is_newer_than_the_branch_is_not_missing(repository):
+    def git(*args):
+        identity = ["-c", "user.name=t", "-c", "user.email=t@example.org"]
+        subprocess.run(["git", *identity, *args], cwd=repository, check=True, capture_output=True)
+
+    git("branch", "work")
+    (repository / "applications/later.yaml").write_text("id: later\n")
+    git("add", ".")
+    git("commit", "-m", "later", "--no-gpg-sign")
+    git("switch", "work")
+    assert missing_ids(repository, "main") == []
+
+
 def test_unknown_base_is_skipped(repository, capsys):
     assert main(repository) == 0
     assert "skipped: no origin/main" in capsys.readouterr().out

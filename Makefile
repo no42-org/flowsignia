@@ -59,11 +59,12 @@ release-build::
 	@$(MAKE) -s checksums
 
 # Fetches the real lists. The last complete catalogue in build/ is what the size of each list is compared with.
+# ACCEPT=<source> takes a list that looks wrong but is right.
 .PHONY: check-sources
 check-sources: ## Run the build tool and all test cases against the live provider lists
 	@mkdir -p build
 	$(UV) run --locked python tools/compile.py --out build/catalogue
-	@$(UV) run --locked flowsignia-build build/catalogue/catalogue.json -o build/complete.json; status=$$?; \
+	@$(UV) run --locked flowsignia-build build/catalogue/catalogue.json -o build/complete.json $${ACCEPT:+--accept "$$ACCEPT"}; status=$$?; \
 	[ $$status -lt 2 ] || exit $$status; \
 	$(UV) run --locked python tools/report_sources.py build/complete.json > build/sources.md; \
 	CATALOGUE=build/complete.json $(UV) run --locked pytest -q tests/test_matcher.py && exit $$status

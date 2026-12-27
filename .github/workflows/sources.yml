@@ -8,6 +8,10 @@ on:
   schedule:
     - cron: '17 5 * * *'
   workflow_dispatch:
+    inputs:
+      accept:
+        description: Take the new list of this source although it looks wrong
+        required: false
 
 permissions:
   contents: read
@@ -45,6 +49,8 @@ jobs:
           key: complete-${{ github.run_id }}
           restore-keys: complete-
       - id: sources
+        env:
+          ACCEPT: ${{ inputs.accept }}
         run: make check-sources
       - name: Save the complete catalogue
         if: always() && steps.sources.outcome != 'skipped' && hashFiles('build/complete.json') != ''

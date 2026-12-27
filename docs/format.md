@@ -51,6 +51,7 @@ An application ID that a router or firewall reports.
 
 Either `prefixes`, written out, or `source` with the ID of a provider's list.
 `select` names the parts of the list to use.
+`except` names another source. Prefixes that this source has too are left out.
 In a complete catalogue, an item with a `source` has `prefixes` too.
 
 `ports` limits the item to some ports, each with `protocol` (`tcp` or `udp`) and `port`.
@@ -98,6 +99,7 @@ For the network of each side, the narrowest prefix wins, then the AS number. A t
 - `catalogue` has cases for the real entries. A case with `requires` needs the ranges of these sources, so it works only with a complete catalogue.
 
 Each case has a `name`, a `flow` and what to `expect`.
+In the repository, a part of the answer that is not mentioned must be empty.
 [tests/matcher.py](../tests/matcher.py) is a small matcher that passes all of them.
 
 ## Sources
@@ -130,7 +132,7 @@ The build tool adds these fields:
 
 The tool refuses a list that:
 
-- cannot be downloaded or read, or is empty
+- cannot be downloaded within two minutes, cannot be read, or is empty
 - lacks a part that `select` names
 - has less than half as many prefixes as before
 - contains a private range, or a prefix wider than /8 for IPv4 or /16 for IPv6

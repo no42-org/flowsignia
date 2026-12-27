@@ -10,14 +10,15 @@ BASE = "origin/main"
 
 
 def missing_ids(root: Path, base: str) -> list[str]:
-    """Return the entries, such as `applications/github`, that `base` has and `root` lacks."""
-    listing = subprocess.run(
-        ["git", "ls-tree", "-r", "--name-only", base, "applications", "networks"],
-        cwd=root,
-        check=True,
-        capture_output=True,
-        text=True,
-    ).stdout
+    """Return the entries, such as `applications/github`, that `root` lost since it left `base`."""
+
+    def git(*args: str) -> str:
+        return subprocess.run(
+            ["git", *args], cwd=root, check=True, capture_output=True, text=True
+        ).stdout
+
+    start = git("merge-base", base, "HEAD").strip()
+    listing = git("ls-tree", "-r", "--name-only", start, "applications", "networks")
     return [path.removesuffix(".yaml") for path in listing.split() if not (root / path).exists()]
 
 
