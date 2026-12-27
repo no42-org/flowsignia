@@ -1,0 +1,9 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: icloud-private-relay
+name: iCloud Private Relay
+category: privacy
+match:
+  hostnames:
+    - names: [mask.icloud.com, mask-api.icloud.com, mask-h2.icloud.com]
+      reference: https://developer.apple.com/icloud/prepare-your-network-for-icloud-private-relay/

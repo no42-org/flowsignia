@@ -1,5 +1,5 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: Apache-2.0
-- name: Jira and Confluence Cloud by hostname
+- name: Jira and Confluence by hostname
   flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: www.atlassian.net}
-  expect: {application: {id: atlassian-cloud, evidence: hostname}}
+  expect: {application: {id: jira-confluence, evidence: hostname}}

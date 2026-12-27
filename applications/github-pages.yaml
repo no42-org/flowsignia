@@ -1,0 +1,13 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: github-pages
+name: GitHub Pages
+category: web-hosting
+match:
+  hostnames:
+    - names: [github.io]
+      reference: https://api.github.com/meta
+  # These addresses lie inside the wider ranges of the github entry. The narrower prefix wins.
+  addresses:
+    - source: github-meta
+      select: [pages]

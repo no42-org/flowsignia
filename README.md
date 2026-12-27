@@ -57,6 +57,7 @@ This example adds a fictional application called Example Chat.
 1. Create `applications/example-chat.yaml`.
    The file name is the ID: lower-case words joined by hyphens.
    Choose it well, because an ID never changes.
+   Name the product, not the company. A single server of federated software, such as one Mastodon server, is its own application.
 
    ```yaml
    # Copyright 2027 Your Name <you@example.org>
@@ -72,9 +73,9 @@ This example adds a fictional application called Example Chat.
    ```
 
    - `category` is one of the lines in [categories.yaml](categories.yaml).
-   - A hostname stands for itself and everything below it.
+   - A hostname stands for itself and everything below it. A status page or similar below it that someone else runs does not matter.
    - List a hostname only when it serves this application alone. Leave out shared ones, such as a CDN that serves other products too.
-   - `reference` is a public page that shows the hostname. The provider's own firewall or allow-list page is best.
+   - `reference` is a public page that shows the hostname. The provider's own firewall or allow-list page is best. Without one, use other documentation of the provider, then a public list such as v2fly's.
 2. Create `cases/catalogue/example-chat.yaml` with at least one flow and the answer you expect.
 
    ```yaml
@@ -86,6 +87,7 @@ This example adds a fictional application called Example Chat.
    ```
 
    Use the addresses above. A real client address must not appear here.
+   Both files start with your name and the current year.
 3. Run `make check`. It names the file and the mistake when something is wrong.
 4. Open a pull request. [CONTRIBUTING.md](CONTRIBUTING.md) has the rules.
 

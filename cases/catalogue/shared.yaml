@@ -34,6 +34,6 @@
 - name: upload.wikimedia.org serves Wikipedia and other Wikimedia projects
   flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: upload.wikimedia.org}
   expect: {}
-- name: github.io serves sites that GitHub users publish
-  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: github.io}
+- name: salesforce-sites.com serves the public sites of Salesforce customers
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: example.my.salesforce-sites.com}
   expect: {}

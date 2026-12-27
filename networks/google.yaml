@@ -6,7 +6,7 @@ kind: content
 match:
   addresses:
     - source: google
-    - source: google-cloud
+      except: google-cloud
   asns:
     - numbers: [15169]
       reference: https://stat.ripe.net/data/as-overview/data.json?resource=AS15169

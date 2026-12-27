@@ -1,0 +1,10 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+- name: Google Cloud is more exact than Google
+  requires: [google-cloud]
+  flow: {src_addr: 192.0.2.10, dst_addr: 34.1.208.5, src_port: 50000, dst_port: 443, protocol: 6, dst_asn: 15169}
+  expect: {dst_network: {id: google-cloud, evidence: address}}
+- name: a range that Google lists twice is Google Cloud
+  requires: [google, google-cloud]
+  flow: {src_addr: 192.0.2.10, dst_addr: 136.107.0.1, src_port: 50000, dst_port: 443, protocol: 6}
+  expect: {dst_network: {id: google-cloud, evidence: address}}

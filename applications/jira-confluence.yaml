@@ -1,7 +1,7 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: Apache-2.0
-id: atlassian-cloud
-name: Jira and Confluence Cloud
+id: jira-confluence
+name: Jira and Confluence
 category: business
 match:
   hostnames:
