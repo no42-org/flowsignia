@@ -1,0 +1,13 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: reddit
+name: Reddit
+category: social-media
+match:
+  hostnames:
+    - names:
+        - reddit.com
+        - redd.it
+        - redditmedia.com
+        - redditstatic.com
+      reference: https://github.com/v2fly/domain-list-community/blob/2c22408bf551d648cad456c14499ca7a508e8952/data/reddit
