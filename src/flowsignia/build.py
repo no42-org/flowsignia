@@ -3,7 +3,54 @@
 """Add the address ranges that providers publish to a Flowsignia release."""
 
 import argparse
+import json
 import sys
+from ipaddress import ip_network
+
+
+class Refused(Exception):
+    """A provider's list cannot be used. The text says why."""
+
+
+def read_ranges(format: str, select: list[str], documents: list[bytes]) -> list[str]:
+    """Return the prefixes of a provider's list, sorted and without repeats.
+
+    `select` names the parts of the list to take. It is empty for a format without parts.
+    Raises `Refused` when a document or a selected part is unreadable, missing or empty.
+    """
+    networks = set()
+    for document in documents:
+        try:
+            parts = _parts(format, document)
+            for name in select or [""]:
+                if name not in parts:
+                    raise Refused(f"the list has no {name}")
+                if parts[name] == []:
+                    raise Refused("the list is empty")
+                networks |= {ip_network(str.strip(prefix)) for prefix in parts[name]}
+        except (ValueError, LookupError, TypeError, AttributeError) as error:
+            raise Refused(f"the list is unreadable: {error!r:.200}") from error
+    return [str(network) for network in sorted(networks, key=lambda n: (n.version, n))]
+
+
+def _parts(format: str, document: bytes) -> dict[str, list[str]]:
+    """Return the prefixes of a list by the name of their part, "" when it has no parts."""
+    if format == "text":
+        return {"": document.decode().split()}
+    content = json.loads(document)
+    if format == "github-meta":
+        return content
+    if format == "google-ipranges":
+        return {"": [item.get("ipv4Prefix") or item["ipv6Prefix"] for item in content["prefixes"]]}
+    if format == "azure-service-tags":
+        return {tag["name"]: tag["properties"]["addressPrefixes"] for tag in content["values"]}
+    if format == "aws-ip-ranges":
+        services: dict[str, list[str]] = {}
+        for list_key, key in (("prefixes", "ip_prefix"), ("ipv6_prefixes", "ipv6_prefix")):
+            for item in content[list_key]:
+                services.setdefault(item["service"], []).append(item[key])
+        return services
+    raise Refused(f"unknown format {format}")
 
 
 def conflicts(catalogue: dict) -> list[str]:
