@@ -1,0 +1,11 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: windows-update
+name: Windows Update
+category: software-update
+match:
+  hostnames:
+    - names:
+        - windowsupdate.com
+        - update.microsoft.com
+      reference: https://learn.microsoft.com/en-us/windows/privacy/manage-windows-11-endpoints

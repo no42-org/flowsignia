@@ -1,0 +1,11 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: ubuntu-archive
+name: Ubuntu package archive
+category: software-update
+match:
+  hostnames:
+    - names:
+        - archive.ubuntu.com
+        - security.ubuntu.com
+      reference: https://documentation.ubuntu.com/project/how-ubuntu-is-made/concepts/package-archive/
