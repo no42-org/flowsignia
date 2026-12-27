@@ -2,6 +2,7 @@
 
 The README shows how to [add an application](README.md#add-an-application).
 These rules apply to every change.
+Report a vulnerability in private, as described in [SECURITY.md](SECURITY.md).
 
 ## Evidence
 
