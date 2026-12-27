@@ -3,9 +3,41 @@
 """Add the address ranges that providers publish to a Flowsignia release."""
 
 import argparse
+import copy
+import datetime
+import http.client
 import json
+import os
+import re
 import sys
+import urllib.request
+from collections.abc import Callable
 from ipaddress import ip_network
+from pathlib import Path
+
+FORMAT_MAJOR = "1"
+TIMEOUT_SECONDS = 30
+LARGEST_LIST = 64 * 1024 * 1024
+# Microsoft publishes its list under a new name each week and links to it from a fixed page.
+LIST_ON_PAGE = re.compile(r"https://download\.microsoft\.com/[^\"\s]+\.json")
+WIDEST = {4: 8, 6: 16}
+PRIVATE = [
+    ip_network(prefix)
+    for prefix in (
+        "0.0.0.0/8",
+        "10.0.0.0/8",
+        "100.64.0.0/10",
+        "127.0.0.0/8",
+        "169.254.0.0/16",
+        "172.16.0.0/12",
+        "192.168.0.0/16",
+        "224.0.0.0/3",
+        "::/8",
+        "fc00::/7",
+        "fe80::/10",
+        "ff00::/8",
+    )
+]
 
 
 class Refused(Exception):
@@ -93,10 +125,173 @@ def _ports_overlap(one: set | None, other: set | None) -> bool:
     return one is None or other is None or bool(one & other)
 
 
+def complete(
+    catalogue: dict,
+    previous: dict | None,
+    fetch: Callable[[dict], list[bytes]],
+    accept: set[str],
+    now: str,
+) -> dict:
+    """Return the catalogue with the ranges of every source filled in.
+
+    A list that is unusable or suspicious is refused. Its source then keeps the ranges of
+    `previous`, an earlier result of this function. A suspicious list of a source in `accept` is
+    taken. Each source of the result says which ranges are in use, from when, and what was refused.
+    """
+    result = copy.deepcopy(catalogue)
+    result["complete"] = True
+    for id, source in sorted(result["sources"].items()):
+        items = _items_of(result, id)
+        old = {_part(item): item.get("prefixes", []) for item in _items_of(previous, id)}
+        known_conflicts = conflicts(result)
+        reason, usable = None, True
+        try:
+            documents = fetch(source)
+            for item in items:
+                item["prefixes"] = read_ranges(source["format"], item.get("select", []), documents)
+            repeats = [text for text in conflicts(result) if text not in known_conflicts]
+            reason = _suspicion(items, old) or next(iter(repeats), None)
+        except Refused as error:
+            reason, usable = str(error), False
+        if reason is None or (usable and id in accept):
+            source.update(state="fresh", fetched_at=now)
+            continue
+        for item in items:
+            item["prefixes"] = old.get(_part(item), [])
+        source.update(state="missing", reason=reason)
+        if any(item["prefixes"] for item in items):
+            source.update(state="kept", fetched_at=previous["sources"][id]["fetched_at"])
+    return result
+
+
+def _items_of(catalogue: dict | None, source: str) -> list[dict]:
+    """Return the address items that take their prefixes from a source."""
+    return [
+        item
+        for folder in ("applications", "networks")
+        for entry in (catalogue or {}).get(folder, [])
+        for item in entry.get("match", {}).get("addresses", [])
+        if item.get("source") == source
+    ]
+
+
+def _part(item: dict) -> tuple:
+    return tuple(item.get("select", []))
+
+
+def _suspicion(items: list[dict], old: dict[tuple, list[str]]) -> str | None:
+    """Return why the new prefixes of these items should not be trusted, or None."""
+    for item in items:
+        before = len(old.get(_part(item), []))
+        if len(item["prefixes"]) * 2 < before:
+            return f"less than half of the previous size: {len(item['prefixes'])} of {before}"
+        for network in map(ip_network, item["prefixes"]):
+            if network.prefixlen < WIDEST[network.version]:
+                return f"too wide: {network}"
+            if any(network.version == p.version and network.overlaps(p) for p in PRIVATE):
+                return f"a private range: {network}"
+    return None
+
+
+def fetch(source: dict) -> list[bytes]:
+    """Download the documents of a source, or raise `Refused`."""
+    if "page" in source:
+        link = LIST_ON_PAGE.search(_download(source["page"]).decode(errors="replace"))
+        if not link:
+            raise Refused(f"no link to the list on {source['page']}")
+        return [_download(link[0])]
+    return [_download(url) for url in source["urls"]]
+
+
+def is_secure(url: str) -> bool:
+    return url.startswith("https://")
+
+
+class _SecureRedirects(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, request, file, code, message, headers, url):
+        _refuse_insecure(url)
+        return super().redirect_request(request, file, code, message, headers, url)
+
+
+def _refuse_insecure(url: str) -> None:
+    if not is_secure(url):
+        raise Refused(f"not https: {url}")
+
+
+def _download(url: str) -> bytes:
+    _refuse_insecure(url)
+    request = urllib.request.Request(url, headers={"User-Agent": "flowsignia-build"})
+    try:
+        opener = urllib.request.build_opener(_SecureRedirects)
+        with opener.open(request, timeout=TIMEOUT_SECONDS) as response:
+            content = response.read(LARGEST_LIST + 1)
+    except (OSError, http.client.HTTPException, ValueError) as error:
+        raise Refused(f"unreachable: {url}: {error}") from error
+    if len(content) > LARGEST_LIST:
+        raise Refused(f"larger than {LARGEST_LIST} bytes: {url}")
+    return content
+
+
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="flowsignia-build", description=__doc__)
-    parser.parse_args(argv)
-    return 0
+    parser = argparse.ArgumentParser(
+        prog="flowsignia-build",
+        description=__doc__,
+        epilog="Exit status: 0 when every list is fresh, 1 when a list was refused and the output "
+        "was still written, 2 when nothing was written.",
+    )
+    parser.add_argument("catalogue", type=Path, help="catalogue.json of a release")
+    parser.add_argument("-o", "--output", type=Path, required=True)
+    parser.add_argument(
+        "--previous",
+        type=Path,
+        help="an earlier output, whose ranges stay in use when a list is refused "
+        "(default: the output file, when it exists)",
+    )
+    parser.add_argument(
+        "--accept",
+        action="append",
+        default=[],
+        metavar="SOURCE",
+        help="take the new list of this source although it looks suspicious; can be repeated",
+    )
+    args = parser.parse_args(argv)
+    if args.previous is None and args.output.exists():
+        args.previous = args.output
+    try:
+        catalogue = _read(args.catalogue)
+        previous = args.previous and _read(args.previous)
+        unknown = set(args.accept) - set(catalogue["sources"])
+        if unknown:
+            raise ValueError(f"unknown source: {', '.join(sorted(unknown))}")
+        now = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        result = complete(catalogue, previous, fetch, set(args.accept), now)
+        _write(args.output, result)
+    except (OSError, ValueError) as error:
+        print(f"nothing written: {error}", file=sys.stderr)
+        return 2
+    for id, source in sorted(result["sources"].items()):
+        count = sum(len(item["prefixes"]) for item in _items_of(result, id))
+        reason = f", {source['reason']}" if "reason" in source else ""
+        print(f"{id}: {source['state']}, {count} prefixes{reason}", file=sys.stderr)
+    return int(any(source["state"] != "fresh" for source in result["sources"].values()))
+
+
+def _read(path: Path) -> dict:
+    catalogue = json.loads(path.read_text())
+    version = catalogue.get("format_version", "") if isinstance(catalogue, dict) else ""
+    if version.split(".")[0] != FORMAT_MAJOR:
+        raise ValueError(f"{path} is not a catalogue of format {FORMAT_MAJOR}")
+    return catalogue
+
+
+def _write(path: Path, catalogue: dict) -> None:
+    """Replace the file in one step, so a reader never sees half of it."""
+    temporary = path.with_name(f"{path.name}.tmp")
+    try:
+        temporary.write_text(json.dumps(catalogue, indent=1) + "\n")
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 if __name__ == "__main__":
