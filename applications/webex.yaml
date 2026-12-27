@@ -1,0 +1,12 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: webex
+name: Webex
+category: conferencing
+match:
+  hostnames:
+    - names:
+        - webex.com
+        - wbx2.com
+        - ciscospark.com
+      reference: https://help.webex.com/en-us/article/WBX000028782/Network-Requirements-for-Webex-Services

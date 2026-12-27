@@ -1,0 +1,8 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+- name: Zoom by hostname
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: www.zoom.us}
+  expect: {application: {id: zoom, evidence: hostname}}
+- name: Zoom by AS number
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, dst_asn: 30103}
+  expect: {application: {id: zoom, evidence: asn}}
