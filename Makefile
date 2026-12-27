@@ -51,3 +51,19 @@ include $(foreach e,$(ECOSYSTEMS),mk/$(e).mk) mk/common.mk
 lint::
 	$(UV) run --locked python tools/compile.py
 	$(UV) run --locked python tools/check_ids.py
+
+release-build::
+	$(UV) run --locked python tools/compile.py --release "$(VERSION)" --out dist
+	cp schema/catalogue.schema.json LICENSE THIRD_PARTY_NOTICES dist/
+	cp src/flowsignia/build.py dist/flowsignia-build.py
+	@$(MAKE) -s checksums
+
+# Fetches the real lists. The last complete catalogue in build/ is what the size of each list is compared with.
+.PHONY: check-sources
+check-sources: ## Run the build tool and all test cases against the live provider lists
+	@mkdir -p build
+	$(UV) run --locked python tools/compile.py --out build/catalogue
+	@$(UV) run --locked flowsignia-build build/catalogue/catalogue.json -o build/complete.json; status=$$?; \
+	[ $$status -lt 2 ] || exit $$status; \
+	$(UV) run --locked python tools/report_sources.py build/complete.json > build/sources.md; \
+	CATALOGUE=build/complete.json $(UV) run --locked pytest -q tests/test_matcher.py && exit $$status
