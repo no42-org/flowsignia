@@ -1,0 +1,14 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: aws
+name: AWS
+kind: cloud
+match:
+  addresses:
+    - source: aws
+      select: [AMAZON]
+  asns:
+    - numbers: [16509]
+      reference: https://stat.ripe.net/data/as-overview/data.json?resource=AS16509
+    - numbers: [14618]
+      reference: https://stat.ripe.net/data/as-overview/data.json?resource=AS14618

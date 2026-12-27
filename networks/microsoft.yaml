@@ -1,0 +1,9 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: microsoft
+name: Microsoft
+kind: content
+match:
+  asns:
+    - numbers: [8075]
+      reference: https://stat.ripe.net/data/as-overview/data.json?resource=AS8075

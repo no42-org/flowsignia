@@ -1,0 +1,6 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+- name: Cloudflare by address, without an application
+  requires: [cloudflare]
+  flow: {src_addr: 192.0.2.10, dst_addr: 104.16.132.229, src_port: 50000, dst_port: 443, protocol: 6}
+  expect: {dst_network: {id: cloudflare, evidence: address}}

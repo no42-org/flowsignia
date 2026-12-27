@@ -1,0 +1,6 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: azure
+format: azure-service-tags
+page: https://www.microsoft.com/en-us/download/details.aspx?id=56519
+terms: https://www.microsoft.com/en-us/legal/terms-of-use

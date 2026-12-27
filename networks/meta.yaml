@@ -6,4 +6,4 @@ kind: content
 match:
   asns:
     - numbers: [32934]
-      reference: https://bgp.tools/as/32934
+      reference: https://stat.ripe.net/data/as-overview/data.json?resource=AS32934

@@ -5,9 +5,10 @@ import os
 from pathlib import Path
 
 import pytest
+from jsonschema import Draft202012Validator
 
 from tests.matcher import match
-from tools.compile import Invalid, compile_cases, compile_catalogue
+from tools.compile import SCHEMA, Invalid, compile_cases, compile_catalogue
 
 ROOT = Path(__file__).parent.parent
 RELEASE = compile_catalogue(ROOT, "0.0.0")
@@ -28,6 +29,10 @@ def test_catalogue_cases(case):
     if case.get("requires") and not CATALOGUE["complete"]:
         pytest.skip("needs a complete catalogue")
     assert match(CATALOGUE, case["flow"]) == case["expect"]
+
+
+def test_catalogue_fits_the_schema():
+    assert list(Draft202012Validator(SCHEMA).iter_errors(CATALOGUE)) == []
 
 
 @pytest.fixture
