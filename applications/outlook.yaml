@@ -1,0 +1,14 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: outlook
+name: Outlook
+category: email
+match:
+  hostnames:
+    - names:
+        - outlook.com
+        - outlook.office.com
+        - outlook.office365.com
+        - outlook.cloud.microsoft
+        - smtp.office365.com
+      reference: https://learn.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges
