@@ -16,6 +16,7 @@ from flowsignia.build import conflicts
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "schema/catalogue.schema.json").read_text())
 FORMAT_VERSION = "1.0.0"
+ANSWERS = ("application", "src_network", "dst_network")
 FORMATS_WITH_SELECT = {"github-meta", "aws-ip-ranges", "azure-service-tags"}
 
 
@@ -60,6 +61,56 @@ def compile_catalogue(root: Path, release: str) -> dict:
     if problems:
         raise Invalid(problems)
     return catalogue
+
+
+def compile_cases(root: Path, catalogue: dict) -> dict:
+    """Return the test cases below `root`, or raise `Invalid` with every problem.
+
+    `rules` holds a small catalogue of its own. The cases of `catalogue` belong to `catalogue`.
+    """
+    rules = yaml.safe_load((root / "cases/rules.yaml").read_text())
+    problems = [
+        f"cases/rules.yaml: {error.message}"
+        for error in Draft202012Validator(SCHEMA).iter_errors(rules["catalogue"])
+    ]
+    cases = []
+    for path in sorted((root / "cases/catalogue").glob("*.yaml")):
+        for case in yaml.safe_load(path.read_text()):
+            for source in set(case.get("requires", [])) - set(catalogue["sources"]):
+                problems.append(
+                    f"cases/catalogue/{path.name}: {case['name']}: unknown source {source}"
+                )
+            cases.append(_with_all_answers(case))
+
+    answers = {side: {_id(case, side) for case in cases} for side in ANSWERS}
+    expected = {
+        "applications": answers["application"],
+        "networks": answers["src_network"] | answers["dst_network"],
+    }
+    for folder, ids in expected.items():
+        for entry in catalogue[folder]:
+            if not entry.get("retired") and entry["id"] not in ids:
+                problems.append(f"{folder}/{entry['id']}.yaml: no case expects it")
+    if problems:
+        raise Invalid(problems)
+    return {
+        "format_version": FORMAT_VERSION,
+        "rules": {
+            "catalogue": rules["catalogue"],
+            "cases": [_with_all_answers(case) for case in rules["cases"]],
+        },
+        "catalogue": {"cases": cases},
+    }
+
+
+def _with_all_answers(case: dict) -> dict:
+    """Spell out the answers a case leaves away, which mean that nothing matches."""
+    return {**case, "expect": {side: case["expect"].get(side) for side in ANSWERS}}
+
+
+def _id(case: dict, side: str) -> str | None:
+    answer = case["expect"][side]
+    return answer and answer["id"]
 
 
 def _load(root: Path, folder: str, kind: str, problems: list[str]) -> dict[str, dict]:
@@ -123,12 +174,14 @@ def main() -> int:
     args = parser.parse_args()
     try:
         catalogue = compile_catalogue(ROOT, args.release)
+        cases = compile_cases(ROOT, catalogue)
     except Invalid as error:
         print(error, file=sys.stderr)
         return 1
     if args.out:
         args.out.mkdir(parents=True, exist_ok=True)
-        (args.out / "catalogue.json").write_text(json.dumps(catalogue, indent=1) + "\n")
+        for name, content in (("catalogue", catalogue), ("test-cases", cases)):
+            (args.out / f"{name}.json").write_text(json.dumps(content, indent=1) + "\n")
     return 0
 
 
