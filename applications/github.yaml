@@ -1,0 +1,12 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: github
+name: GitHub
+category: software-development
+match:
+  hostnames:
+    - names: [github.com, githubusercontent.com]
+      reference: https://api.github.com/meta
+  addresses:
+    - source: github-meta
+      select: [web, api, git]

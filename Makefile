@@ -47,3 +47,7 @@ sbom:: ## CycloneDX SBOM of the tree into dist/
 clean:: ## Remove build/ and dist/
 
 include $(foreach e,$(ECOSYSTEMS),mk/$(e).mk) mk/common.mk
+
+lint::
+	$(UV) run --locked python tools/compile.py
+	$(UV) run --locked python tools/check_ids.py
