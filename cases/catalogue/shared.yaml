@@ -1,0 +1,39 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+# Hostnames that several applications share. They must not name one of them.
+- name: fbcdn.net serves Facebook, Instagram and other Meta services
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: fbcdn.net}
+  expect: {}
+- name: ggpht.com serves YouTube and other Google services
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: ggpht.com}
+  expect: {}
+- name: www.googleapis.com serves many Google services
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: www.googleapis.com}
+  expect: {}
+- name: lh3.googleusercontent.com serves many Google services
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: lh3.googleusercontent.com}
+  expect: {}
+- name: live-video.net serves Twitch and customers of Amazon IVS
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: live-video.net}
+  expect: {}
+- name: bamgrid.com serves Disney+ and other Disney services
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: bamgrid.com}
+  expect: {}
+- name: atl-paas.net serves all Atlassian services
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: atl-paas.net}
+  expect: {}
+- name: dl.delivery.mp.microsoft.com serves Windows Update and the Microsoft Store
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: dl.delivery.mp.microsoft.com}
+  expect: {}
+- name: api.openai.com serves any product built on the OpenAI API
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: api.openai.com}
+  expect: {}
+- name: api.anthropic.com serves any product built on the Claude API
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: api.anthropic.com}
+  expect: {}
+- name: upload.wikimedia.org serves Wikipedia and other Wikimedia projects
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: upload.wikimedia.org}
+  expect: {}
+- name: github.io serves sites that GitHub users publish
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: github.io}
+  expect: {}
