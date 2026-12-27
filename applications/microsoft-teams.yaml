@@ -1,0 +1,11 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: microsoft-teams
+name: Microsoft Teams
+category: conferencing
+match:
+  hostnames:
+    - names:
+        - teams.microsoft.com
+        - teams.cloud.microsoft
+      reference: https://learn.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges

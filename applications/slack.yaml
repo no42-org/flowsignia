@@ -1,0 +1,15 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: slack
+name: Slack
+category: messaging
+match:
+  hostnames:
+    - names:
+        - slack.com
+        - slack-edge.com
+        - slack-files.com
+        - slack-imgs.com
+        - slack-msgs.com
+        - slackb.com
+      reference: https://github.com/v2fly/domain-list-community/blob/2c22408bf551d648cad456c14499ca7a508e8952/data/slack

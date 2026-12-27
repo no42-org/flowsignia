@@ -1,0 +1,9 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: netflix
+name: Netflix
+kind: content
+match:
+  asns:
+    - numbers: [2906]
+      reference: https://stat.ripe.net/data/as-overview/data.json?resource=AS2906

@@ -1,0 +1,9 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+- name: GitHub Pages by hostname
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: someone.github.io}
+  expect: {application: {id: github-pages, evidence: hostname}}
+- name: a site with its own domain on GitHub Pages is not GitHub
+  requires: [github-meta]
+  flow: {src_addr: 192.0.2.10, dst_addr: 185.199.108.153, src_port: 50000, dst_port: 443, protocol: 6, hostname: www.example.org}
+  expect: {application: {id: github-pages, evidence: address}}

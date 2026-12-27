@@ -1,0 +1,9 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: azure
+name: Azure
+kind: cloud
+match:
+  addresses:
+    - source: azure
+      select: [AzureCloud]

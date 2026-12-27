@@ -1,0 +1,16 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: steam
+name: Steam
+category: gaming
+match:
+  hostnames:
+    - names:
+        - steampowered.com
+        - steam-chat.com
+        - steamcommunity.com
+        - steamcontent.com
+        - steamserver.net
+        - steamstatic.com
+        - steamusercontent.com
+      reference: https://github.com/v2fly/domain-list-community/blob/2c22408bf551d648cad456c14499ca7a508e8952/data/steam

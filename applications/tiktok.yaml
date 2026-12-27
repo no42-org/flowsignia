@@ -1,0 +1,18 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: tiktok
+name: TikTok
+category: social-media
+match:
+  hostnames:
+    - names:
+        - tiktok.com
+        - tiktokcdn.com
+        - tiktokcdn-eu.com
+        - tiktokcdn-us.com
+        - tiktokv.com
+        - tiktokv.eu
+        - tiktokv.us
+        - ttlivecdn.com
+        - ttwstatic.com
+      reference: https://github.com/v2fly/domain-list-community/blob/2c22408bf551d648cad456c14499ca7a508e8952/data/tiktok

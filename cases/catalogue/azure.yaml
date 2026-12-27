@@ -1,0 +1,6 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+- name: Azure is more exact than Microsoft
+  requires: [azure]
+  flow: {src_addr: 192.0.2.10, dst_addr: 20.50.2.1, src_port: 50000, dst_port: 443, protocol: 6, dst_asn: 8075}
+  expect: {dst_network: {id: azure, evidence: address}}

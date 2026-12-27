@@ -1,0 +1,78 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+#
+# Reads the providers' address lists every day and opens an issue when one can no longer be used.
+name: sources
+
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+    inputs:
+      accept:
+        description: Take the new list of this source although it looks wrong
+        required: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sources
+  cancel-in-progress: false
+
+env:
+  MISE_VERSION: v2026.10.8
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Install mise
+        # The installer is pinned by MISE_VERSION and verifies the binary's sha256 before running it.
+        run: | # nosemgrep: yaml.github-actions.security.gha-curl-pipe-shell.gha-curl-pipe-shell
+          curl -fsSL https://mise.run | MISE_INSTALL_PATH="$HOME/.local/bin/mise" sh
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          echo "$HOME/.local/share/mise/shims" >> "$GITHUB_PATH"
+      - run: make setup
+      - name: Restore the last complete catalogue
+        # A cache and not an artifact: the provider lists must not be offered for download.
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: build/complete.json
+          key: complete-${{ github.run_id }}
+          restore-keys: complete-
+      - id: sources
+        env:
+          ACCEPT: ${{ inputs.accept }}
+        run: make check-sources
+      - name: Save the complete catalogue
+        if: always() && steps.sources.outcome != 'skipped' && hashFiles('build/complete.json') != ''
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9  # v6.1.0
+        with:
+          path: build/complete.json
+          key: complete-${{ github.run_id }}
+      - name: Report in an issue
+        if: failure() && steps.sources.outcome == 'failure'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          {
+            echo "The daily check of the provider lists failed: $RUN_URL"
+            echo
+            cat build/sources.md 2>/dev/null || true
+          } > build/issue.md
+          gh label create source-refused --description "A provider list cannot be used" --force
+          number=$(gh issue list --label source-refused --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh issue comment "$number" --body-file build/issue.md
+          else
+            gh issue create --title "A provider list cannot be used" --label source-refused --body-file build/issue.md
+          fi

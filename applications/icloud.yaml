@@ -1,0 +1,11 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: icloud
+name: iCloud
+category: file-storage
+match:
+  hostnames:
+    - names:
+        - icloud.com
+        - icloud-content.com
+      reference: https://support.apple.com/en-us/101555

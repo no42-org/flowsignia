@@ -1,0 +1,12 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: docker-hub
+name: Docker Hub
+category: software-development
+match:
+  hostnames:
+    - names:
+        - docker.io
+        - hub.docker.com
+        - production.cloudfront.docker.com
+      reference: https://docs.docker.com/desktop/setup/allow-list/

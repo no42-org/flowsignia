@@ -1,0 +1,16 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: apple-software-update
+name: Apple software update
+category: software-update
+match:
+  hostnames:
+    - names:
+        - gdmf.apple.com
+        - mesu.apple.com
+        - swcdn.apple.com
+        - swdist.apple.com
+        - swdownload.apple.com
+        - swscan.apple.com
+        - updates.cdn-apple.com
+      reference: https://support.apple.com/en-us/101555

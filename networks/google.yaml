@@ -1,0 +1,12 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: google
+name: Google
+kind: content
+match:
+  addresses:
+    - source: google
+      except: google-cloud
+  asns:
+    - numbers: [15169]
+      reference: https://stat.ripe.net/data/as-overview/data.json?resource=AS15169

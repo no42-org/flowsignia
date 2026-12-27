@@ -1,0 +1,152 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+#
+# One case per matching rule, on a made-up catalogue.
+catalogue:
+  format_version: 1.0.0
+  release: 0.0.0
+  complete: true
+  applications:
+    - id: code
+      name: Code
+      category: software-development
+      match:
+        hostnames:
+          - {names: [github.example], reference: https://example.org/}
+        vendor_ids:
+          - {vendor: router, engine: 13, selector: 77, reference: https://example.org/}
+          - {vendor: firewall, name: CODE, reference: https://example.org/}
+        addresses:
+          - {prefixes: [192.0.2.0/24, "2001:db8:1::/48"], reference: https://example.org/}
+        asns:
+          - {numbers: [64496], reference: https://example.org/}
+    - id: code-mail
+      name: Code Mail
+      category: email
+      match:
+        hostnames:
+          - {names: [mail.github.example], reference: https://example.org/}
+        addresses:
+          - {prefixes: [192.0.2.64/26], reference: https://example.org/}
+    - id: chat
+      name: Chat
+      category: messaging
+      match:
+        hostnames:
+          - {names: [chat.example], reference: https://example.org/}
+        addresses:
+          - {prefixes: [203.0.113.0/24], reference: https://example.org/}
+        asns:
+          - {numbers: [64497], reference: https://example.org/}
+    - id: phone
+      name: Phone
+      category: conferencing
+      match:
+        vendor_ids:
+          - {vendor: router, engine: 20, pen: 32473, selector: 77, reference: https://example.org/}
+        addresses:
+          - prefixes: [198.51.100.128/25]
+            ports: [{protocol: udp, port: 3478}]
+            reference: https://example.org/
+    - id: gone
+      name: Gone
+      category: messaging
+      retired: true
+      replaced_by: chat
+  networks:
+    - id: cloud
+      name: Cloud
+      kind: cloud
+      match:
+        addresses:
+          - {prefixes: [192.0.2.0/25], reference: https://example.org/}
+    - id: carrier
+      name: Carrier
+      kind: content
+      match:
+        addresses:
+          - {prefixes: [192.0.2.0/24], reference: https://example.org/}
+        asns:
+          - {numbers: [64500], reference: https://example.org/}
+  sources: {}
+
+
+cases:
+  - name: a hostname matches itself
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: github.example}
+    expect: {application: {id: code, evidence: hostname}}
+  - name: a hostname matches everything below it
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: api.v1.github.example}
+    expect: {application: {id: code, evidence: hostname}}
+  - name: the longest matching hostname wins
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: in.mail.github.example}
+    expect: {application: {id: code-mail, evidence: hostname}}
+  - name: a name that only ends with the same letters does not match
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: notgithub.example}
+    expect: {}
+  - name: capitals and a trailing dot do not matter
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: GitHub.Example.}
+    expect: {application: {id: code, evidence: hostname}}
+  - name: a hostname beats a vendor ID
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: chat.example, vendor_id: {vendor: firewall, name: CODE}}
+    expect: {application: {id: chat, evidence: hostname}}
+  - name: an unknown hostname leaves the decision to the next evidence
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: other.example, vendor_id: {vendor: firewall, name: CODE}}
+    expect: {application: {id: code, evidence: vendor_id}}
+  - name: a vendor ID beats an address
+    flow: {src_addr: 198.51.100.1, dst_addr: 203.0.113.9, src_port: 50000, dst_port: 443, protocol: 6, vendor_id: {vendor: router, engine: 13, selector: 77}}
+    expect: {application: {id: code, evidence: vendor_id}}
+  - name: a vendor ID with an enterprise number is a different ID
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, vendor_id: {vendor: router, engine: 20, pen: 32473, selector: 77}}
+    expect: {application: {id: phone, evidence: vendor_id}}
+  - name: the same numbers from another vendor do not match
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, vendor_id: {vendor: other, engine: 13, selector: 77}}
+    expect: {}
+  - name: an address beats an AS number
+    flow: {src_addr: 198.51.100.1, dst_addr: 203.0.113.9, src_port: 50000, dst_port: 443, protocol: 6, dst_asn: 64496}
+    expect: {application: {id: chat, evidence: address}}
+  - name: the narrowest prefix wins
+    flow: {src_addr: 198.51.100.1, dst_addr: 192.0.2.70, src_port: 50000, dst_port: 443, protocol: 6}
+    expect: {application: {id: code-mail, evidence: address}, dst_network: {id: cloud, evidence: address}}
+  - name: the narrowest prefix wins across both sides
+    flow: {src_addr: 203.0.113.9, dst_addr: 192.0.2.70, src_port: 50000, dst_port: 443, protocol: 6}
+    expect: {application: {id: code-mail, evidence: address}, dst_network: {id: cloud, evidence: address}}
+  - name: the source side matches too
+    flow: {src_addr: 203.0.113.9, dst_addr: 198.51.100.2, src_port: 443, dst_port: 50000, protocol: 6}
+    expect: {application: {id: chat, evidence: address}}
+  - name: a tie gives no application and ends the search
+    flow: {src_addr: 203.0.113.9, dst_addr: 192.0.2.200, src_port: 50000, dst_port: 443, protocol: 6, dst_asn: 64496}
+    expect: {dst_network: {id: carrier, evidence: address}}
+  - name: an IPv6 address matches
+    flow: {src_addr: '2001:db8:2::1', dst_addr: '2001:db8:1::1', src_port: 50000, dst_port: 443, protocol: 6}
+    expect: {application: {id: code, evidence: address}}
+  - name: an IPv4 address written as IPv6 matches IPv4 prefixes
+    flow: {src_addr: 198.51.100.1, dst_addr: '::ffff:192.0.2.1', src_port: 50000, dst_port: 443, protocol: 6}
+    expect: {application: {id: code, evidence: address}, dst_network: {id: cloud, evidence: address}}
+  - name: ports match on the side of the address
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.200, src_port: 50000, dst_port: 3478, protocol: 17}
+    expect: {application: {id: phone, evidence: address}}
+  - name: ports of the other side do not count
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.200, src_port: 3478, dst_port: 50000, protocol: 17}
+    expect: {}
+  - name: the protocol counts with the port
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.200, src_port: 50000, dst_port: 3478, protocol: 6}
+    expect: {}
+  - name: an AS number matches on either side
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, src_asn: 64497}
+    expect: {application: {id: chat, evidence: asn}}
+  - name: two applications by AS number tie
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, src_asn: 64496, dst_asn: 64497}
+    expect: {}
+  - name: a network by prefix beats a network by AS number
+    flow: {src_addr: 198.51.100.1, dst_addr: 192.0.2.200, src_port: 50000, dst_port: 443, protocol: 6, dst_asn: 64496}
+    expect: {application: {id: code, evidence: address}, dst_network: {id: carrier, evidence: address}}
+  - name: a network without an application
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, dst_asn: 64500}
+    expect: {dst_network: {id: carrier, evidence: asn}}
+  - name: each side has its own network
+    flow: {src_addr: 198.51.100.1, dst_addr: 192.0.2.1, src_port: 50000, dst_port: 443, protocol: 6, src_asn: 64500}
+    expect: {application: {id: code, evidence: address}, src_network: {id: carrier, evidence: asn}, dst_network: {id: cloud, evidence: address}}
+  - name: nothing matches
+    flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6}
+    expect: {}

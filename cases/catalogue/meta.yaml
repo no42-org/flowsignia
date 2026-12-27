@@ -1,0 +1,5 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+- name: Meta by AS number, without an application
+  flow: {src_addr: 192.0.2.10, dst_addr: 157.240.0.35, src_port: 50000, dst_port: 443, protocol: 6, dst_asn: 32934}
+  expect: {dst_network: {id: meta, evidence: asn}}

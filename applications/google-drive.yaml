@@ -1,0 +1,12 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: google-drive
+name: Google Drive
+category: file-storage
+match:
+  hostnames:
+    - names:
+        - drive.google.com
+        - drive.usercontent.google.com
+        - googledrive.com
+      reference: https://support.google.com/drive/answer/2589954

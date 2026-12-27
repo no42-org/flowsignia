@@ -1,0 +1,6 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: github-meta
+format: github-meta
+urls: [https://api.github.com/meta]
+terms: https://docs.github.com/en/site-policy/github-terms/github-terms-of-service

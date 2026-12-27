@@ -1,0 +1,6 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: cloudflare
+format: text
+urls: [https://www.cloudflare.com/ips-v4, https://www.cloudflare.com/ips-v6]
+terms: https://www.cloudflare.com/website-terms/

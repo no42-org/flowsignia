@@ -1,0 +1,13 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+- name: GitHub by hostname
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: api.github.com}
+  expect: {application: {id: github, evidence: hostname}}
+- name: GitHub by address
+  requires: [github-meta]
+  flow: {src_addr: 192.0.2.10, dst_addr: 140.82.121.4, src_port: 50000, dst_port: 443, protocol: 6, dst_asn: 36459}
+  expect: {application: {id: github, evidence: address}, dst_network: {id: github, evidence: asn}}
+- name: GitHub on Azure is both
+  requires: [github-meta, azure]
+  flow: {src_addr: 192.0.2.10, dst_addr: 20.205.243.166, src_port: 50000, dst_port: 443, protocol: 6, dst_asn: 8075}
+  expect: {application: {id: github, evidence: address}, dst_network: {id: azure, evidence: address}}

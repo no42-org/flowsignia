@@ -1,0 +1,13 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: box
+name: Box
+category: file-storage
+match:
+  hostnames:
+    - names:
+        - box.com
+        - box.net
+        - boxcdn.net
+        - boxcloud.com
+      reference: https://support.box.com/hc/en-us/articles/360043696434-Configuring-Your-Firewall-for-Box
