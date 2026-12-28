@@ -9,6 +9,10 @@ Report a vulnerability in private, as described in [SECURITY.md](SECURITY.md).
 - Every piece of evidence has a public reference that shows it.
 - Evidence belongs to one application alone. An address or AS number that also serves something else must not be listed.
 - Vendor IDs are added one at a time, each with a link to public vendor documentation or to a real export. Do not import a vendor's list.
+- An nDPI number is listed only when it means the same application in every stable nDPI release from 4.2 on and in the development branch of the day.
+  nDPI reuses numbers, such as 125, which changed from Skype and Teams to Mozilla.
+  A new name for the same application is fine, and so is a number that older releases did not use.
+  A number that no release has yet is not listed.
 - Do not copy anything from the signature packages of Juniper, Cisco or any other vendor.
 - Do not copy a provider's address list into this repository. Reference it as a [source](docs/format.md#sources).
 - No name is better than a wrong name.

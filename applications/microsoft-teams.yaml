@@ -9,3 +9,5 @@ match:
         - teams.microsoft.com
         - teams.cloud.microsoft
       reference: https://learn.microsoft.com/en-us/microsoft-365/enterprise/urls-and-ip-address-ranges
+  vendor_ids:
+    - {vendor: ndpi, engine: 22, selector: 250, reference: "https://github.com/ntop/nDPI/blob/6d82f786e277552a853de1f75a9f50abaa80ad49/src/include/ndpi_protocol_ids.h"}

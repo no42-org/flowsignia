@@ -7,3 +7,5 @@ match:
   hostnames:
     - names: [mask.icloud.com, mask-api.icloud.com, mask-h2.icloud.com]
       reference: https://developer.apple.com/icloud/prepare-your-network-for-icloud-private-relay/
+  vendor_ids:
+    - {vendor: ndpi, engine: 22, selector: 277, reference: "https://github.com/ntop/nDPI/blob/6d82f786e277552a853de1f75a9f50abaa80ad49/src/include/ndpi_protocol_ids.h"}

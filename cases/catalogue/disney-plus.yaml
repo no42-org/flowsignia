@@ -3,3 +3,6 @@
 - name: Disney+ by hostname
   flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: www.disneyplus.com}
   expect: {application: {id: disney-plus, evidence: hostname}}
+- name: Disney+ by nDPI ID
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, vendor_id: {vendor: ndpi, engine: 22, selector: 71}}
+  expect: {application: {id: disney-plus, evidence: vendor_id}}
