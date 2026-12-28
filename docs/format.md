@@ -47,6 +47,10 @@ An application ID that a router or firewall reports.
 - `engine` and `selector`, the numbers of [RFC 6759](https://www.rfc-editor.org/rfc/rfc6759). Engine 20 also needs `pen`, the private enterprise number.
 - `name`, the application name in the vendor's logs.
 
+Engine 22 is nDPI, with `ndpi` as the vendor.
+nDPI names a DNS query after the name inside it, so a query for `youtube.com` is reported as YouTube.
+Do not pass an nDPI ID to the matcher for a flow with port 53 on either side.
+
 ### `addresses`
 
 Either `prefixes`, written out, or `source` with the ID of a provider's list.

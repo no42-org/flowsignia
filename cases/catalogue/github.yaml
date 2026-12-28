@@ -11,3 +11,6 @@
   requires: [github-meta, azure]
   flow: {src_addr: 192.0.2.10, dst_addr: 20.205.243.166, src_port: 50000, dst_port: 443, protocol: 6, dst_asn: 8075}
   expect: {application: {id: github, evidence: address}, dst_network: {id: azure, evidence: address}}
+- name: GitHub by nDPI ID
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, vendor_id: {vendor: ndpi, engine: 22, selector: 203}}
+  expect: {application: {id: github, evidence: vendor_id}}

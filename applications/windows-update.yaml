@@ -9,3 +9,5 @@ match:
         - windowsupdate.com
         - update.microsoft.com
       reference: https://learn.microsoft.com/en-us/windows/privacy/manage-windows-11-endpoints
+  vendor_ids:
+    - {vendor: ndpi, engine: 22, selector: 147, reference: "https://github.com/ntop/nDPI/blob/6d82f786e277552a853de1f75a9f50abaa80ad49/src/include/ndpi_protocol_ids.h"}

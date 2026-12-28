@@ -12,6 +12,9 @@ match:
         - cdn-telegram.org
         - telesco.pe
       reference: https://github.com/v2fly/domain-list-community/blob/2c22408bf551d648cad456c14499ca7a508e8952/data/telegram
+  vendor_ids:
+    - {vendor: ndpi, engine: 22, selector: 185, reference: "https://github.com/ntop/nDPI/blob/6d82f786e277552a853de1f75a9f50abaa80ad49/src/include/ndpi_protocol_ids.h"}
+    - {vendor: ndpi, engine: 22, selector: 355, reference: "https://github.com/ntop/nDPI/blob/6d82f786e277552a853de1f75a9f50abaa80ad49/src/include/ndpi_protocol_ids.h"}
   asns:
     - numbers: [44907]
       reference: https://stat.ripe.net/data/as-overview/data.json?resource=AS44907

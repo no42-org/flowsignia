@@ -9,3 +9,5 @@ match:
         - icloud.com
         - icloud-content.com
       reference: https://support.apple.com/en-us/101555
+  vendor_ids:
+    - {vendor: ndpi, engine: 22, selector: 143, reference: "https://github.com/ntop/nDPI/blob/6d82f786e277552a853de1f75a9f50abaa80ad49/src/include/ndpi_protocol_ids.h"}

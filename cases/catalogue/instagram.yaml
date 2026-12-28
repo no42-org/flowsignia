@@ -3,3 +3,6 @@
 - name: Instagram by hostname
   flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: www.instagram.com}
   expect: {application: {id: instagram, evidence: hostname}}
+- name: Instagram by nDPI ID
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, vendor_id: {vendor: ndpi, engine: 22, selector: 211}}
+  expect: {application: {id: instagram, evidence: vendor_id}}

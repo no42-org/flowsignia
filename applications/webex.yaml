@@ -10,3 +10,5 @@ match:
         - wbx2.com
         - ciscospark.com
       reference: https://help.webex.com/en-us/article/WBX000028782/Network-Requirements-for-Webex-Services
+  vendor_ids:
+    - {vendor: ndpi, engine: 22, selector: 141, reference: "https://github.com/ntop/nDPI/blob/6d82f786e277552a853de1f75a9f50abaa80ad49/src/include/ndpi_protocol_ids.h"}
