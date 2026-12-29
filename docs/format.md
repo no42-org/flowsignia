@@ -7,14 +7,15 @@ A new minor version only adds fields. A new major version may change how existin
 
 | Field | Meaning |
 | :--- | :--- |
-| `format_version` | Version of this format, such as `1.0.0` |
+| `format_version` | Version of this format, such as `1.1.0` |
 | `release` | The release the definitions come from, such as `2027.1.5` |
 | `complete` | `true` once the build tool has added the ranges of the sources |
 | `applications` | List of applications, sorted by ID |
 | `networks` | List of networks, sorted by ID |
+| `listings` | List of listings, sorted by ID. Since 1.1.0. |
 | `sources` | The address lists of the providers, by ID |
 
-In the repository, each application, network and source is a YAML file named after its ID.
+In the repository, each application, network, listing and source is a YAML file named after its ID.
 
 ## Applications and networks
 
@@ -27,6 +28,19 @@ In the repository, each application, network and source is a YAML file named aft
 | `match` | The evidence, see below |
 | `retired` | `true` for an entry that no longer matches. It has no `match` in the catalogue. |
 | `replaced_by` | The ID of the successor of a retired entry |
+
+## Listings
+
+A listing is a public list of addresses that stand out.
+It says something about an address and does not name an application or a network.
+A listing may overlap applications, networks and other listings.
+
+It has the fields of a network, and `match` has `addresses` only. `kind` is one of:
+
+| `kind` | Meaning |
+| :--- | :--- |
+| `malicious` | The publisher of the list says that criminals run these addresses |
+| `anonymizer` | The addresses hide who is behind a connection. Most of their users do nothing wrong. |
 
 ## Evidence
 
@@ -81,8 +95,9 @@ A matcher takes these fields of a flow:
 When several hostnames are known, use the TLS server name first, then the HTTP host, then a DNS answer that belongs to this flow.
 A DNS query's own flow is resolver traffic. The name inside it is not the hostname of that flow.
 
-The answer has three parts: `application`, `src_network` and `dst_network`.
-Each is empty, or an ID with the kind of evidence that decided.
+The answer has five parts: `application`, `src_network`, `dst_network`, `src_listings` and `dst_listings`.
+The first three are each empty, or an ID with the kind of evidence that decided.
+The last two are lists of IDs and can be empty.
 
 For the application, try these in order. The first that matches any application decides:
 
@@ -94,6 +109,9 @@ For the application, try these in order. The first that matches any application 
 If two applications match equally well, there is no application, and the later kinds are not tried.
 
 For the network of each side, the narrowest prefix wins, then the AS number. A tie gives no network.
+
+For the listings of each side, take every listing with a prefix that contains the address, sorted by ID.
+A listing never changes the application or the network.
 
 ## Test cases
 
@@ -117,6 +135,7 @@ Flowsignia does not include them. See [why the ranges are fetched](why-ranges-ar
 | `page` | In place of `urls`: a page that links to the list. Take the first link to a `.json` file on `download.microsoft.com`. |
 | `format` | How to read the documents, see below |
 | `terms` | The provider's terms |
+| `credit` | The copyright line that the provider wants next to its data, where it asks for one |
 
 | `format` | Where the prefixes are | `select` |
 | :--- | :--- | :--- |
@@ -124,7 +143,8 @@ Flowsignia does not include them. See [why the ranges are fetched](why-ranges-ar
 | `aws-ip-ranges` | `ip_prefix` in `prefixes`, `ipv6_prefix` in `ipv6_prefixes` | Values of `service` |
 | `google-ipranges` | `ipv4Prefix` or `ipv6Prefix` in `prefixes` | Not used |
 | `azure-service-tags` | `properties.addressPrefixes` of the items in `values` | Values of `name` |
-| `text` | One prefix per line, over all documents | Not used |
+| `spamhaus-drop` | One JSON object per line, with the prefix in `cidr`. The last line describes the list, and its `records` is the number of lines before it. | Not used |
+| `text` | One prefix or address per line, over all documents | Not used |
 
 The build tool adds these fields:
 
@@ -138,6 +158,7 @@ The tool refuses a list that:
 
 - cannot be downloaded within two minutes, cannot be read, or is empty
 - lacks a part that `select` names
+- has another number of lines than its `records` says, for `spamhaus-drop`
 - has less than half as many prefixes as before
 - contains a private range, or a prefix wider than /8 for IPv4 or /16 for IPv6
 - contains a prefix that another application, or another network, already has

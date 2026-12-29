@@ -15,8 +15,14 @@ from flowsignia.build import conflicts, unfit
 
 ROOT = Path(__file__).resolve().parent.parent
 SCHEMA = json.loads((ROOT / "schema/catalogue.schema.json").read_text())
-FORMAT_VERSION = "1.0.0"
-ANSWERS = ("application", "src_network", "dst_network")
+FORMAT_VERSION = "1.1.0"
+NO_ANSWERS = {
+    "application": None,
+    "src_network": None,
+    "dst_network": None,
+    "src_listings": [],
+    "dst_listings": [],
+}
 FORMATS_WITH_SELECT = {"github-meta", "aws-ip-ranges", "azure-service-tags"}
 
 
@@ -34,12 +40,17 @@ def compile_catalogue(root: Path, release: str) -> dict:
     categories = yaml.safe_load((root / "categories.yaml").read_text())
     applications = _load(root, "applications", "application", problems)
     networks = _load(root, "networks", "network", problems)
+    listings = _load(root, "listings", "listing", problems)
     sources = _load(root, "sources", "source", problems)
 
     for id, entry in applications.items():
         if entry["category"] not in categories:
             problems.append(f"applications/{id}.yaml: unknown category {entry['category']!r}")
-    for folder, entries in (("applications", applications), ("networks", networks)):
+    for folder, entries in (
+        ("applications", applications),
+        ("networks", networks),
+        ("listings", listings),
+    ):
         for id, entry in entries.items():
             path = f"{folder}/{id}.yaml"
             if entry.get("replaced_by", id) not in entries:
@@ -55,6 +66,7 @@ def compile_catalogue(root: Path, release: str) -> dict:
         "complete": False,
         "applications": list(applications.values()),
         "networks": list(networks.values()),
+        "listings": list(listings.values()),
         "sources": sources,
     }
     problems += conflicts(catalogue)
@@ -83,10 +95,10 @@ def compile_cases(root: Path, catalogue: dict) -> dict:
                 problems.append(f"{path}: {case['name']}: unknown source {source}")
             cases.append(_with_all_answers(case))
 
-    answers = {side: {_id(case, side) for case in cases} for side in ANSWERS}
     expected = {
-        "applications": answers["application"],
-        "networks": answers["src_network"] | answers["dst_network"],
+        "applications": _expected_ids(cases, "application"),
+        "networks": _expected_ids(cases, "src_network", "dst_network"),
+        "listings": _expected_ids(cases, "src_listings", "dst_listings"),
     }
     for folder, ids in expected.items():
         for entry in catalogue[folder]:
@@ -106,12 +118,17 @@ def compile_cases(root: Path, catalogue: dict) -> dict:
 
 def _with_all_answers(case: dict) -> dict:
     """Spell out the answers a case leaves away, which mean that nothing matches."""
-    return {**case, "expect": {side: case["expect"].get(side) for side in ANSWERS}}
+    return {**case, "expect": {**NO_ANSWERS, **case["expect"]}}
 
 
-def _id(case: dict, side: str) -> str | None:
-    answer = case["expect"][side]
-    return answer and answer["id"]
+def _expected_ids(cases: list[dict], *parts: str) -> set[str]:
+    """Return the IDs that any case expects in these parts of the answer."""
+    ids = set()
+    for case in cases:
+        for part in parts:
+            answer = case["expect"][part] or []
+            ids |= {answer["id"]} if isinstance(answer, dict) else set(answer)
+    return ids
 
 
 class _Loader(yaml.SafeLoader):

@@ -39,6 +39,12 @@ TREE = {
             "asns": [{"numbers": [64496], "reference": REFERENCE}],
         },
     },
+    "listings/bad.yaml": {
+        "id": "bad",
+        "name": "Bad",
+        "kind": "malicious",
+        "match": {"addresses": prefixes("192.0.2.0/24")},
+    },
     "sources/north-list.yaml": {
         "id": "north-list",
         "format": "github-meta",
@@ -71,6 +77,7 @@ def test_examples_compile():
     assert catalogue["complete"] is False
     assert "github" in [entry["id"] for entry in catalogue["applications"]]
     assert "meta" in [entry["id"] for entry in catalogue["networks"]]
+    assert [entry["id"] for entry in catalogue["listings"]] == ["spamhaus-drop", "tor-exit"]
 
 
 def test_entries_are_sorted_and_sources_are_keyed_by_id(tree, build):
@@ -87,6 +94,7 @@ def refused(build, files):
 
 ALPHA = "applications/alpha.yaml"
 NORTH = "networks/north.yaml"
+BAD = "listings/bad.yaml"
 SOURCE = "sources/north-list.yaml"
 
 
@@ -122,6 +130,17 @@ SOURCE = "sources/north-list.yaml"
             NORTH,
             lambda e: e["match"]["addresses"][0].update(prefixes=["192.0.2.0/24"]),
             "must not list the prefixes of a source",
+        ),
+        (BAD, lambda e: e.update(kind="cloud"), "cloud"),
+        (
+            BAD,
+            lambda e: e["match"].update(asns=[{"numbers": [64496], "reference": REFERENCE}]),
+            "unexpected",
+        ),
+        (
+            BAD,
+            lambda e: e["match"].update(addresses=[{"source": "nowhere"}]),
+            "unknown source",
         ),
         (SOURCE, lambda e: e.update(format="google-ipranges"), "takes no select"),
         (SOURCE, lambda e: e.update(format="guess"), "format"),

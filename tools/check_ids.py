@@ -7,6 +7,7 @@ import sys
 from pathlib import Path
 
 BASE = "origin/main"
+FOLDERS = ("applications", "networks", "listings")
 
 
 def missing_ids(root: Path, base: str) -> list[str]:
@@ -18,7 +19,7 @@ def missing_ids(root: Path, base: str) -> list[str]:
         ).stdout
 
     start = git("merge-base", base, "HEAD").strip()
-    listing = git("ls-tree", "-r", "--name-only", start, "applications", "networks")
+    listing = git("ls-tree", "-r", "--name-only", start, *FOLDERS)
     return [path.removesuffix(".yaml") for path in listing.split() if not (root / path).exists()]
 
 

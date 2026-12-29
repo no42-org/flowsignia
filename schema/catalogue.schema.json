@@ -11,6 +11,7 @@
     "complete": {"description": "True once the ranges of the sources are filled in.", "type": "boolean"},
     "applications": {"type": "array", "items": {"$ref": "#/$defs/application"}},
     "networks": {"type": "array", "items": {"$ref": "#/$defs/network"}},
+    "listings": {"type": "array", "items": {"$ref": "#/$defs/listing"}},
     "sources": {
       "type": "object",
       "propertyNames": {"$ref": "#/$defs/id"},
@@ -62,6 +63,29 @@
           "properties": {
             "addresses": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/addresses"}},
             "asns": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/asns"}}
+          }
+        }
+      },
+      "if": {"required": ["retired"]},
+      "else": {"required": ["match"]}
+    },
+    "listing": {
+      "description": "A list of addresses that stand out, such as those of criminals. It may overlap any other entry.",
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "kind"],
+      "properties": {
+        "id": {"$ref": "#/$defs/id"},
+        "name": {"type": "string", "minLength": 1},
+        "kind": {"enum": ["malicious", "anonymizer"]},
+        "retired": {"const": true},
+        "replaced_by": {"$ref": "#/$defs/id"},
+        "match": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["addresses"],
+          "properties": {
+            "addresses": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/addresses"}}
           }
         }
       },
@@ -179,10 +203,18 @@
           "properties": {
             "application": {"$ref": "#/$defs/answer"},
             "src_network": {"$ref": "#/$defs/answer"},
-            "dst_network": {"$ref": "#/$defs/answer"}
+            "dst_network": {"$ref": "#/$defs/answer"},
+            "src_listings": {"$ref": "#/$defs/listed"},
+            "dst_listings": {"$ref": "#/$defs/listed"}
           }
         }
       }
+    },
+    "listed": {
+      "description": "The IDs of all listings that contain the address, sorted.",
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"$ref": "#/$defs/id"}
     },
     "answer": {
       "type": ["object", "null"],
@@ -199,11 +231,12 @@
       "required": ["format", "terms"],
       "properties": {
         "format": {
-          "enum": ["github-meta", "aws-ip-ranges", "google-ipranges", "azure-service-tags", "text"]
+          "enum": ["github-meta", "aws-ip-ranges", "google-ipranges", "azure-service-tags", "spamhaus-drop", "text"]
         },
         "urls": {"type": "array", "minItems": 1, "items": {"$ref": "#/$defs/url"}},
         "page": {"description": "The page that links to the list.", "$ref": "#/$defs/url"},
         "terms": {"$ref": "#/$defs/url"},
+        "credit": {"description": "The copyright line that the provider wants next to its data.", "type": "string", "minLength": 1},
         "state": {
           "description": "Set by the build tool. kept: older ranges are in use. missing: there are none.",
           "enum": ["fresh", "kept", "missing"]
