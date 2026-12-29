@@ -30,6 +30,13 @@ AZURE = {
         {"name": "Sql", "properties": {"addressPrefixes": ["198.51.100.0/24"]}},
     ]
 }
+DROP = (
+    b'{"cidr":"198.51.100.0/24","sblid":"SBL1","rir":"x"}\n'
+    b'{"cidr":"192.0.2.0/24","sblid":"SBL2","rir":"x"}\n'
+    b'{"type":"metadata","records":2,"copyright":"(c)"}\n'
+)
+CUT_OFF = DROP.splitlines(keepends=True)[0]
+SHORT = DROP.replace(b'"records":2', b'"records":3')
 
 
 def read(format, select, *documents):
@@ -58,6 +65,8 @@ def read(format, select, *documents):
             [b"192.0.2.0/24\n", b"2001:db8::/32"],
             ["192.0.2.0/24", "2001:db8::/32"],
         ),
+        ("text", [], [b"192.0.2.1\n"], ["192.0.2.1/32"]),
+        ("spamhaus-drop", [], [DROP], ["192.0.2.0/24", "198.51.100.0/24"]),
     ],
 )
 def test_format_is_read(format, select, documents, expected):
@@ -84,6 +93,10 @@ HTML = b"<!DOCTYPE html><html><body>Please sign in</body></html>"
         ("text", [], b"\n", "empty"),
         ("text", [], b"192.0.2.1/24", "unreadable"),
         ("text", [], b"\xff\xfe", "unreadable"),
+        ("spamhaus-drop", [], CUT_OFF, "incomplete"),
+        ("spamhaus-drop", [], SHORT, "incomplete"),
+        ("spamhaus-drop", [], HTML, "unreadable"),
+        ("spamhaus-drop", [], b"", "unreadable"),
     ],
 )
 def test_bad_list_is_refused(format, select, document, words):

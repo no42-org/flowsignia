@@ -303,3 +303,28 @@ def test_failed_write_leaves_the_old_file(files, monkeypatch):
     assert call(files) == 2
     assert files[1].read_text() == before
     assert len(list(files[1].parent.iterdir())) == 2
+
+
+LISTED = {
+    **CATALOGUE,
+    "listings": [
+        {
+            "id": "bad",
+            "name": "Bad",
+            "kind": "malicious",
+            "match": {"addresses": [{"source": "one", "select": ["web"]}]},
+        }
+    ],
+}
+
+
+def test_listings_are_filled_although_an_application_has_the_same_ranges():
+    done = run(OLD, catalogue=LISTED)
+    assert done["sources"]["one"]["state"] == "fresh"
+    assert done["listings"][0]["match"]["addresses"][0]["prefixes"] == OLD
+
+
+def test_previous_result_without_listings_is_accepted(previous):
+    assert "listings" not in previous
+    done = run(OLD, previous, catalogue=LISTED)
+    assert done["listings"][0]["match"]["addresses"][0]["prefixes"] == OLD
