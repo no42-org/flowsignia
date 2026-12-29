@@ -50,6 +50,7 @@ An application ID that a router or firewall reports.
 Engine 22 is nDPI, with `ndpi` as the vendor.
 nDPI names a DNS query after the name inside it, so a query for `youtube.com` is reported as YouTube.
 Do not pass an nDPI ID to the matcher for a flow with port 53 on either side.
+nDPI also reports a visit to `torproject.org`, the website, as Tor.
 
 ### `addresses`
 
