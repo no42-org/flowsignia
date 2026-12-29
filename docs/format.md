@@ -156,7 +156,7 @@ The build tool adds these fields:
 
 The tool refuses a list that:
 
-- cannot be downloaded within two minutes, cannot be read, or is empty
+- cannot be downloaded within two minutes, is cut off, cannot be read, or is empty
 - lacks a part that `select` names
 - has another number of lines than its `records` says, for `spamhaus-drop`
 - has less than half as many prefixes as before

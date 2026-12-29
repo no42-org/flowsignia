@@ -176,6 +176,8 @@ def web(monkeypatch):
                 self.send_header("Location", answer)
             else:
                 self.send_response(200 if answer is not None else 404)
+            if self.path == "/cut":
+                self.send_header("Content-Length", str(len(answer) + 1))
             self.end_headers()
             if self.path == "/slow":
                 for _ in range(40):
@@ -217,11 +219,13 @@ def test_fetch_finds_the_list_on_a_page(web, monkeypatch):
         ("/away", "not https"),
         ("/large", "larger than"),
         ("/page", "no link"),
+        ("/cut", "cut off"),
     ],
 )
 def test_fetch_refuses(web, monkeypatch, path, words):
     address, pages = web
     pages.update({"/away": "http://example.org/list", "/large": b"x" * 11, "/page": b"<html>"})
+    pages["/cut"] = b"192.0.2.1"
     monkeypatch.setattr(build, "LARGEST_LIST", 10)
     key = {"page": f"{address}{path}"} if path == "/page" else {"urls": [f"{address}{path}"]}
     with pytest.raises(Refused, match=words):

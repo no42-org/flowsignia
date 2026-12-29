@@ -273,10 +273,14 @@ def _request(url: str) -> bytes:
         opener = urllib.request.build_opener(_SecureRedirects)
         with opener.open(request, timeout=SILENCE_SECONDS) as response:
             content = response.read(LARGEST_LIST + 1)
+            # A read with a limit does not complain when the connection ends too early.
+            missing = response.length
     except (OSError, http.client.HTTPException, ValueError) as error:
         raise Refused(f"unreachable: {url}: {error}") from error
     if len(content) > LARGEST_LIST:
         raise Refused(f"larger than {LARGEST_LIST} bytes: {url}")
+    if missing:
+        raise Refused(f"cut off: {url}: {missing} bytes are missing")
     return content
 
 
