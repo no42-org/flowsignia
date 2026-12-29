@@ -1,6 +1,6 @@
 # Copyright 2026 Ronny Trommer <ronny@no42.org>
 # SPDX-License-Identifier: Apache-2.0
-# Hostnames that several applications share. They must not name one of them.
+# Hostnames and vendor IDs that several applications share. They must not name one of them.
 - name: fbcdn.net serves Facebook, Instagram and other Meta services
   flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: fbcdn.net}
   expect: {}
@@ -39,4 +39,10 @@
   expect: {}
 - name: braiins.com serves a mining pool, firmware and training
   flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: braiins.com}
+  expect: {}
+- name: nDPI 42 is mining, but older releases also use it for Bitcoin nodes
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 8333, protocol: 6, vendor_id: {vendor: ndpi, engine: 22, selector: 42}}
+  expect: {}
+- name: torproject.org is the website of Tor and not the use of Tor
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, hostname: www.torproject.org}
   expect: {}

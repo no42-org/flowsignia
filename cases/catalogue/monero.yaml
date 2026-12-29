@@ -1,0 +1,5 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+- name: Monero by nDPI ID
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6, vendor_id: {vendor: ndpi, engine: 22, selector: 369}}
+  expect: {application: {id: monero, evidence: vendor_id}}
