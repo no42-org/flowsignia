@@ -2,6 +2,7 @@
 
 A Flowsignia release does not contain the address lists of GitHub, Microsoft, AWS, Google and Cloudflare.
 The build tool downloads them from the provider to your own machine.
+The same holds for the [listings](#the-listings).
 
 ## What the terms say
 
@@ -22,6 +23,18 @@ The providers do invite you to use the lists yourself:
 - AWS: "[With this information, you can identify traffic from AWS.](https://docs.aws.amazon.com/vpc/latest/userguide/aws-ip-ranges.html)"
 - GitHub: "[if you use these IP ranges we strongly encourage regular monitoring of our API](https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/about-githubs-ip-addresses)."
 - Cloudflare: "[This page is intended to be the definitive source of Cloudflare's current IP ranges.](https://www.cloudflare.com/ips/)"
+
+## The listings
+
+We read these terms on 2026-12-30.
+
+| Publisher | From the terms |
+| :--- | :--- |
+| [Spamhaus](https://www.spamhaus.org/drop/terms/) | "The DROP Lists are provided to you free of charge subject to these Terms." and "Nothing in these Terms shall be construed as granting an assignment or licence of any intellectual property rights in the DROP Lists." |
+| [Tor Project](https://www.torproject.org/about/trademark/) | "Unless otherwise noted, copyrightable content on this site is licensed under a Creative Commons Attribution 4.0 International License." The page does not mention the list of exits. |
+
+Spamhaus wants to be credited next to its data. The `credit` of the source does that in a complete catalogue, so keep it when you pass the file on inside your organisation.
+Its terms forbid the use of the Spamhaus name in marketing and other commercial material.
 
 ## The options
 

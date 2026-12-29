@@ -8,7 +8,8 @@ The definitions are plain data that any flow collector, firewall or proxy can re
 
 - **Applications** are recognised by hostname, vendor application ID, address or AS number.
 - **Networks** are recognised by address or AS number.
-- The two answers are independent. A flow can be GitHub on Azure, or an unknown application on Azure.
+- **Listings** tell that an address is on a public list, such as Spamhaus DROP or the Tor exits.
+- The answers are independent. A flow can be GitHub on Azure, or an unknown application on Azure.
 
 ## What the names are good for
 
@@ -19,6 +20,10 @@ A flow without a hostname can only be named by its addresses, and many applicati
 YouTube, Facebook, Instagram and WhatsApp are recognised by hostname only.
 Without one, such a flow shows Google or Meta as the network and no application.
 No name means that the evidence is not enough. Flowsignia does not guess.
+
+A listing is a reason to look closer. It is not proof, and it is not meant for blocking.
+Spamhaus DROP lists whole networks that criminals run. It does not name single botnet servers.
+Tor has many legitimate users.
 
 ## Use a release
 
@@ -34,7 +39,7 @@ Each [release](https://github.com/no42-org/flowsignia/releases) contains:
 [docs/format.md](docs/format.md) describes every field and the matching rules.
 
 `catalogue.json` works on its own for hostnames, vendor IDs and AS numbers.
-The address ranges of GitHub, AWS, Azure, Google and Cloudflare are not in it.
+The address ranges of GitHub, AWS, Azure, Google and Cloudflare are not in it, and neither are those of the listings.
 The build tool downloads them from the providers and writes a complete catalogue.
 It needs Python 3.11 or later and nothing else:
 
@@ -43,6 +48,7 @@ python3 flowsignia-build.py catalogue.json -o complete.json
 ```
 
 Run it again whenever you want fresh ranges, for example once a day.
+Spamhaus asks for at least one hour between two downloads.
 When a provider's list cannot be used or looks wrong, the ranges of the last run stay in use and the exit status is 1.
 To take a list that looks wrong but is right, add `--accept` with the name of the source.
 A site without internet access can bring in a `complete.json` that was built elsewhere.
