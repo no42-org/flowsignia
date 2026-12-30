@@ -37,3 +37,4 @@ To retire an entry, set `retired: true` and, when there is a successor, `replace
 - `make check` passes.
 - Commits follow [Conventional Commits](https://www.conventionalcommits.org/) and are signed off with `git commit -s`. The sign-off certifies the [Developer Certificate of Origin](https://developercertificate.org/).
 - One maintainer approves. The reviewer opens the references and checks that the evidence belongs to the application alone.
+- The squash merge keeps the proposed commit message. Without its `Signed-off-by` line, `commitlint` fails on `main` and no preview is published.
