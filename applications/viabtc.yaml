@@ -7,4 +7,5 @@ match:
   hostnames:
     - names:
         - viabtc.com
-      reference: https://github.com/ntop/nDPI/blob/c3e52588c75095a9d30df9df933a48985ba2672d/lists/42_mining_domain.list
+        - viabtc.io
+      reference: https://www.viabtc.com/en/blog/Mining-mining-pool-server-node-explained-what-the-endpoint-in-your-miner-configuration-actually-does-942
