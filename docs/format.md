@@ -120,6 +120,7 @@ A listing never changes the application or the network.
 
 - `rules` has a small made-up catalogue and one case for each rule. A matcher that passes them follows this page.
 - `catalogue` has cases for the real entries. A case with `requires` needs the ranges of these sources, so it works only with a complete catalogue.
+  It can fail later without a mistake in your matcher, when the address in it leaves the list of the provider.
 
 Each case has a `name`, a `flow` and what to `expect`.
 In the repository, a part of the answer that is not mentioned must be empty.
