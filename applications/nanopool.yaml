@@ -1,0 +1,10 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: nanopool
+name: Nanopool
+category: crypto-mining
+match:
+  hostnames:
+    - names:
+        - nanopool.org
+      reference: https://github.com/ShadowWhisperer/BlockLists/blob/3bfcbd4c573f3f1703b296d1ccb3b321cb23d0bf/RAW/Cryptocurrency

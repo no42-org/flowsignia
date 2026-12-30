@@ -1,0 +1,13 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: c3pool
+name: C3Pool
+category: crypto-mining
+match:
+  hostnames:
+    - names:
+        - c3pool.com
+      reference: https://github.com/ntop/nDPI/blob/c3e52588c75095a9d30df9df933a48985ba2672d/lists/42_mining_domain.list
+    - names:
+        - c3pool.org
+      reference: https://github.com/ShadowWhisperer/BlockLists/blob/3bfcbd4c573f3f1703b296d1ccb3b321cb23d0bf/RAW/Cryptocurrency

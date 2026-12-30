@@ -1,0 +1,8 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: ethereum
+name: Ethereum
+category: cryptocurrency
+match:
+  vendor_ids:
+    - {vendor: ndpi, engine: 22, selector: 354, reference: "https://github.com/ntop/nDPI/blob/3f5bcf4098bf27d886adfcd9c46d69ae4362f18c/src/include/ndpi_protocol_ids.h"}

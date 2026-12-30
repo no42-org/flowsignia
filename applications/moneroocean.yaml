@@ -1,0 +1,10 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: moneroocean
+name: MoneroOcean
+category: crypto-mining
+match:
+  hostnames:
+    - names:
+        - moneroocean.stream
+      reference: https://github.com/ntop/nDPI/blob/c3e52588c75095a9d30df9df933a48985ba2672d/lists/42_mining_domain.list
