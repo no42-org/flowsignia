@@ -66,5 +66,6 @@ check-sources: ## Run the build tool and all test cases against the live provide
 	$(UV) run --locked python tools/compile.py --out build/catalogue
 	@$(UV) run --locked flowsignia-build build/catalogue/catalogue.json -o build/complete.json $${ACCEPT:+--accept "$$ACCEPT"}; status=$$?; \
 	[ $$status -lt 2 ] || exit $$status; \
-	$(UV) run --locked python tools/report_sources.py build/complete.json > build/sources.md; \
-	CATALOGUE=build/complete.json $(UV) run --locked pytest -q tests/test_matcher.py && exit $$status
+	rm -f build/reports/sources.xml; \
+	CATALOGUE=build/complete.json $(UV) run --locked pytest -q --junitxml=build/reports/sources.xml tests/test_matcher.py || status=1; \
+	$(UV) run --locked python tools/report_sources.py build/complete.json build/reports/sources.xml > build/sources.md && exit $$status
