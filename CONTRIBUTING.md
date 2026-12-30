@@ -24,6 +24,7 @@ Report a vulnerability in private, as described in [SECURITY.md](SECURITY.md).
 
 - Every entry has at least one case. A shared hostname that people could expect in an entry gets a case without an answer in `cases/catalogue/shared.yaml`.
 - A case that depends on a provider's list names the source in `requires`. `make check` skips it, and `make check-sources` runs it against the live lists.
+  When the address leaves its list, give the case another one.
 - Never put customer data, real client addresses or flow exports into a file, an issue or a pull request. Use the documentation addresses 192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24 and 2001:db8::/32.
 
 ## IDs
