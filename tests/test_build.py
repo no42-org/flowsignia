@@ -332,3 +332,31 @@ def test_previous_result_without_listings_is_accepted(previous):
     assert "listings" not in previous
     done = run(OLD, previous, catalogue=LISTED)
     assert done["listings"][0]["match"]["addresses"][0]["prefixes"] == OLD
+
+
+def drop(*prefixes, timestamp):
+    lines = [{"cidr": prefix} for prefix in prefixes]
+    lines.append({"timestamp": timestamp, "records": len(lines), "copyright": "(c) 2027 Someone"})
+    return "\n".join(map(json.dumps, lines)).encode()
+
+
+CREDITED = copy.deepcopy(LISTED)
+del CREDITED["listings"][0]["match"]["addresses"][0]["select"]
+CREDITED["applications"] = []
+CREDITED["sources"]["one"] |= {"format": "spamhaus-drop", "credit": "(c) Someone"}
+
+
+def test_credit_stays_with_the_ranges_it_came_with():
+    first = run(drop(*OLD, timestamp=1798675200), catalogue=CREDITED)
+    assert first["sources"]["one"]["credit"] == "(c) 2027 Someone, 2026-12-31T00:00:00Z"
+    refused = drop(OLD[0], timestamp=1798761600)
+    kept = run(refused, first, catalogue=CREDITED)
+    assert kept["sources"]["one"]["state"] == "kept"
+    assert kept["sources"]["one"]["credit"] == first["sources"]["one"]["credit"]
+    accepted = run(refused, first, accept={"one"}, catalogue=CREDITED)
+    assert accepted["sources"]["one"]["credit"] == "(c) 2027 Someone, 2027-01-01T00:00:00Z"
+
+
+def test_missing_list_has_the_credit_of_the_catalogue():
+    done = run(Refused("unreachable"), catalogue=CREDITED)
+    assert done["sources"]["one"]["credit"] == "(c) Someone"

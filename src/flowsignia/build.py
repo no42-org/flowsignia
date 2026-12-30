@@ -3,6 +3,7 @@
 """Add the address ranges that providers publish to a Flowsignia release."""
 
 import argparse
+import contextlib
 import copy
 import datetime
 import http.client
@@ -20,6 +21,7 @@ FORMAT_MAJOR = "1"
 SILENCE_SECONDS = 30
 DOWNLOAD_SECONDS = 120
 LARGEST_LIST = 64 * 1024 * 1024
+TIME = "%Y-%m-%dT%H:%M:%SZ"
 # Microsoft publishes its list under a new name each week and links to it from a fixed page.
 LIST_ON_PAGE = re.compile(r"https://download\.microsoft\.com/[^\"\s]+\.json")
 WIDEST = {4: 8, 6: 16}
@@ -53,8 +55,8 @@ def read_ranges(format: str, select: list[str], documents: list[bytes]) -> list[
     Raises `Refused` when a document or a selected part is unreadable, missing or empty.
     """
     networks = set()
-    for document in documents:
-        try:
+    with _refusing_unreadable():
+        for document in documents:
             parts = _parts(format, document)
             for name in select or [""]:
                 if name not in parts:
@@ -62,9 +64,32 @@ def read_ranges(format: str, select: list[str], documents: list[bytes]) -> list[
                 if parts[name] == []:
                     raise Refused("the list is empty")
                 networks |= {ip_network(str.strip(prefix)) for prefix in parts[name]}
-        except (ValueError, LookupError, TypeError, AttributeError) as error:
-            raise Refused(f"the list is unreadable: {error!r:.200}") from error
     return [str(network) for network in sorted(networks, key=lambda n: (n.version, n))]
+
+
+def read_credit(format: str, documents: list[bytes]) -> str | None:
+    """Return the copyright and date that must stay with a provider's list.
+
+    None when the format does not have them. Raises `Refused` when a document lacks them.
+    """
+    if format != "spamhaus-drop":
+        return None
+    credits = []
+    with _refusing_unreadable():
+        for document in documents:
+            _, metadata = _drop_list(document)
+            date = datetime.datetime.fromtimestamp(metadata["timestamp"], datetime.UTC)
+            credits.append(f"{metadata['copyright']}, {date.strftime(TIME)}")
+    return "; ".join(dict.fromkeys(credits))
+
+
+@contextlib.contextmanager
+def _refusing_unreadable():
+    """Turn the errors that a document in an unexpected layout causes into `Refused`."""
+    try:
+        yield
+    except (ValueError, LookupError, TypeError, AttributeError, OverflowError) as error:
+        raise Refused(f"the list is unreadable: {error!r:.200}") from error
 
 
 def _parts(format: str, document: bytes) -> dict[str, list[str]]:
@@ -72,10 +97,7 @@ def _parts(format: str, document: bytes) -> dict[str, list[str]]:
     if format == "text":
         return {"": document.decode().split()}
     if format == "spamhaus-drop":
-        *items, metadata = map(json.loads, document.splitlines())
-        # A download that was cut off still has valid lines. Only the count shows it.
-        if metadata.get("records") != len(items):
-            raise Refused("the list is incomplete")
+        items, _ = _drop_list(document)
         return {"": [item["cidr"] for item in items]}
     content = json.loads(document)
     if format == "github-meta":
@@ -91,6 +113,15 @@ def _parts(format: str, document: bytes) -> dict[str, list[str]]:
                 services.setdefault(item["service"], []).append(item[key])
         return services
     raise Refused(f"unknown format {format}")
+
+
+def _drop_list(document: bytes) -> tuple[list[dict], dict]:
+    """Return the items of a Spamhaus DROP list, and the line that describes the list."""
+    *items, metadata = map(json.loads, document.splitlines())
+    # A download that was cut off still has valid lines. Only the count shows it.
+    if metadata.get("records") != len(items):
+        raise Refused("the list is incomplete")
+    return items, metadata
 
 
 def conflicts(catalogue: dict) -> list[str]:
@@ -145,6 +176,7 @@ def complete(
     A list that is unusable or suspicious is refused. Its source then keeps the ranges of
     `previous`, an earlier result of this function. A suspicious list of a source in `accept` is
     taken. Each source of the result says which ranges are in use, from when, and what was refused.
+    Its `credit` is the one that came with these ranges, when the list has its own.
     """
     result = copy.deepcopy(catalogue)
     result["complete"] = True
@@ -154,9 +186,10 @@ def complete(
         source, items = result["sources"][id], _items_of(result, id)
         old = {_part(item): item.get("prefixes", []) for item in _items_of(previous, id)}
         known_conflicts = conflicts(result)
-        reason, usable = None, True
+        reason, usable, credit = None, True, None
         try:
             documents = fetch(source)
+            credit = read_credit(source["format"], documents)
             for item in items:
                 left_out = {
                     prefix
@@ -171,12 +204,17 @@ def complete(
             reason, usable = str(error), False
         if reason is None or (usable and id in accept):
             source.update(state="fresh", fetched_at=now)
+            if credit:
+                source["credit"] = credit
             continue
         for item in items:
             item["prefixes"] = old.get(_part(item), [])
         source.update(state="missing", reason=reason)
         if any(item["prefixes"] for item in items):
-            source.update(state="kept", fetched_at=previous["sources"][id]["fetched_at"])
+            earlier = previous["sources"][id]
+            source.update(state="kept", fetched_at=earlier["fetched_at"])
+            if "credit" in earlier:
+                source["credit"] = earlier["credit"]
     return result
 
 
@@ -315,7 +353,7 @@ def main(argv: list[str] | None = None) -> int:
         unknown = set(args.accept) - set(catalogue["sources"])
         if unknown:
             raise ValueError(f"unknown source: {', '.join(sorted(unknown))}")
-        now = datetime.datetime.now(datetime.UTC).strftime("%Y-%m-%dT%H:%M:%SZ")
+        now = datetime.datetime.now(datetime.UTC).strftime(TIME)
         result = complete(catalogue, previous, fetch, set(args.accept), now)
         _write(args.output, result)
     except (OSError, ValueError) as error:
