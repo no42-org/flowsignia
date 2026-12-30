@@ -7,7 +7,5 @@ match:
   hostnames:
     - names:
         - c3pool.com
-      reference: https://github.com/ntop/nDPI/blob/c3e52588c75095a9d30df9df933a48985ba2672d/lists/42_mining_domain.list
-    - names:
         - c3pool.org
-      reference: https://github.com/ShadowWhisperer/BlockLists/blob/3bfcbd4c573f3f1703b296d1ccb3b321cb23d0bf/RAW/Cryptocurrency
+      reference: https://github.com/C3Pool/xmrig_setup/blob/3b7e2f14f7b526c0139cb7fe3cf2dd5cb4d5d47a/setup_c3pool_miner.sh

@@ -7,4 +7,4 @@ match:
   hostnames:
     - names:
         - herominers.com
-      reference: https://github.com/ntop/nDPI/blob/c3e52588c75095a9d30df9df933a48985ba2672d/lists/42_mining_domain.list
+      reference: https://herominers.com/

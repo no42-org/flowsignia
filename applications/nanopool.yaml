@@ -7,4 +7,4 @@ match:
   hostnames:
     - names:
         - nanopool.org
-      reference: https://github.com/ShadowWhisperer/BlockLists/blob/3bfcbd4c573f3f1703b296d1ccb3b321cb23d0bf/RAW/Cryptocurrency
+      reference: https://github.com/nanopool/nanominer/blob/ef65c9c3d948a6ee9e51e0c03fb050cba0226cba/README.md
