@@ -21,8 +21,10 @@ YouTube, Facebook, Instagram and WhatsApp are recognised by hostname only.
 Without one, such a flow shows Google or Meta as the network and no application.
 No name means that the evidence is not enough. Flowsignia does not guess.
 
-A listing is a reason to look closer. It is not proof, and it is not meant for blocking.
-Spamhaus DROP lists whole networks that criminals run. It does not name single botnet servers.
+A listing is a reason to look closer.
+It is not proof, and it is not meant for blocking.
+Spamhaus DROP lists whole networks that criminals run.
+It does not name single botnet servers.
 Tor has many legitimate users.
 
 ## Use a release

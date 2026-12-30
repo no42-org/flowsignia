@@ -9,7 +9,8 @@ Report a vulnerability in private, as described in [SECURITY.md](SECURITY.md).
 - Every piece of evidence has a public reference that shows it.
 - Evidence belongs to one application alone. An address or AS number that also serves something else must not be listed.
   Listings are the exception, because they may overlap everything.
-- A new listing needs a list that is maintained and that says how an address gets on it. Its terms must allow every user to fetch it.
+- A new listing needs a list that is maintained and that says how an address gets on it.
+  Its publisher must allow every user to fetch it.
 - Vendor IDs are added one at a time, each with a link to public vendor documentation or to a real export. Do not import a vendor's list.
 - An nDPI number is listed only when it means the same application in every stable nDPI release from 4.2 on and in the development branch of the day.
   nDPI reuses numbers, such as 125, which changed from Skype and Teams to Mozilla.

@@ -7,4 +7,9 @@ match:
   hostnames:
     - names:
         - viabtc.com
-      reference: https://github.com/ntop/nDPI/blob/c3e52588c75095a9d30df9df933a48985ba2672d/lists/42_mining_domain.list
+        - viabtc.io
+        - viabtc.cc
+        - viabtc.top
+        - btc.powhashing.com
+        - btc-ssl.powhashing.com
+      reference: https://www.viabtc.com/en/blog/Mining-viabtc-stratum-url-guide-how-to-choose-the-right-mining-server-851
