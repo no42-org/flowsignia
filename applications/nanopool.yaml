@@ -7,4 +7,4 @@ match:
   hostnames:
     - names:
         - nanopool.org
-      reference: https://github.com/blocklistproject/Lists/blob/3e780709e9fe99fa141d2612248e7264ce30ec6d/crypto.txt
+      reference: https://github.com/ShadowWhisperer/BlockLists/blob/3bfcbd4c573f3f1703b296d1ccb3b321cb23d0bf/RAW/Cryptocurrency
