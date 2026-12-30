@@ -6,7 +6,7 @@ import json
 
 import pytest
 
-from flowsignia.build import Refused, read_ranges
+from flowsignia.build import Refused, read_credit, read_ranges
 
 GITHUB = {
     "verifiable_password_authentication": False,
@@ -33,7 +33,7 @@ AZURE = {
 DROP = (
     b'{"cidr":"198.51.100.0/24","sblid":"SBL1","rir":"x"}\n'
     b'{"cidr":"192.0.2.0/24","sblid":"SBL2","rir":"x"}\n'
-    b'{"type":"metadata","records":2,"copyright":"(c)"}\n'
+    b'{"type":"metadata","timestamp":1798675200,"records":2,"copyright":"(c) 2027 Someone"}\n'
 )
 CUT_OFF = DROP.splitlines(keepends=True)[0]
 SHORT = DROP.replace(b'"records":2', b'"records":3')
@@ -102,3 +102,29 @@ HTML = b"<!DOCTYPE html><html><body>Please sign in</body></html>"
 def test_bad_list_is_refused(format, select, document, words):
     with pytest.raises(Refused, match=words):
         read(format, select, document)
+
+
+NEXT_DAY = DROP.replace(b"1798675200", b"1798761600")
+
+
+@pytest.mark.parametrize(
+    ("format", "documents", "expected"),
+    [
+        ("spamhaus-drop", [DROP], "(c) 2027 Someone, 2026-12-31T00:00:00Z"),
+        ("spamhaus-drop", [DROP, DROP], "(c) 2027 Someone, 2026-12-31T00:00:00Z"),
+        (
+            "spamhaus-drop",
+            [DROP, NEXT_DAY],
+            "(c) 2027 Someone, 2026-12-31T00:00:00Z; (c) 2027 Someone, 2027-01-01T00:00:00Z",
+        ),
+        ("text", [b"192.0.2.1\n"], None),
+    ],
+)
+def test_credit_is_the_copyright_and_date_of_every_document(format, documents, expected):
+    assert read_credit(format, documents) == expected
+
+
+@pytest.mark.parametrize("key", [b"timestamp", b"copyright"])
+def test_list_without_its_copyright_or_date_is_refused(key):
+    with pytest.raises(Refused, match="unreadable"):
+        read_credit("spamhaus-drop", [DROP.replace(key, b"other")])

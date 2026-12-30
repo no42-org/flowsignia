@@ -136,7 +136,7 @@ Flowsignia does not include them. See [why the ranges are fetched](why-ranges-ar
 | `page` | In place of `urls`: a page that links to the list. Take the first link to a `.json` file on `download.microsoft.com`. |
 | `format` | How to read the documents, see below |
 | `terms` | The provider's terms |
-| `credit` | The copyright line that the provider wants next to its data, where it asks for one |
+| `credit` | The copyright line that the provider wants next to its data, where it asks for one. For `spamhaus-drop`, the build tool replaces it with the copyright and the date from the list itself. |
 
 | `format` | Where the prefixes are | `select` |
 | :--- | :--- | :--- |
@@ -144,7 +144,7 @@ Flowsignia does not include them. See [why the ranges are fetched](why-ranges-ar
 | `aws-ip-ranges` | `ip_prefix` in `prefixes`, `ipv6_prefix` in `ipv6_prefixes` | Values of `service` |
 | `google-ipranges` | `ipv4Prefix` or `ipv6Prefix` in `prefixes` | Not used |
 | `azure-service-tags` | `properties.addressPrefixes` of the items in `values` | Values of `name` |
-| `spamhaus-drop` | One JSON object per line, with the prefix in `cidr`. The last line describes the list, and its `records` is the number of lines before it. | Not used |
+| `spamhaus-drop` | One JSON object per line, with the prefix in `cidr`. The last line describes the list, and its `records` is the number of lines before it. Its `copyright` and `timestamp` go into `credit`. | Not used |
 | `text` | One prefix or address per line, over all documents | Not used |
 
 The build tool adds these fields:
@@ -159,7 +159,7 @@ The tool refuses a list that:
 
 - cannot be downloaded within two minutes, is cut off, cannot be read, or is empty
 - lacks a part that `select` names
-- has another number of lines than its `records` says, for `spamhaus-drop`
+- has another number of lines than its `records` says, or lacks its copyright or date, for `spamhaus-drop`
 - has less than half as many prefixes as before
 - contains a private range, or a prefix wider than /8 for IPv4 or /16 for IPv6
 - contains a prefix that another application, or another network, already has

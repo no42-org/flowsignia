@@ -35,8 +35,8 @@ We read these terms on 2026-12-30.
 
 The Tor Project offers its list for this use: "[a text file containing all exit addresses is available for download to query locally](https://blog.torproject.org/changes-tor-exit-list-service/)".
 
-Spamhaus wants to be credited next to its data.
-The `credit` of the source does that in a complete catalogue.
+Spamhaus wants to be credited, and "[the date and © text should remain with the file and data](https://www.spamhaus.org/blocklists/do-not-route-or-peer/)".
+In a complete catalogue, the `credit` of the source has the copyright and the date from the list.
 Keep it when you pass the file on inside your organisation.
 Its terms forbid the use of the Spamhaus name in marketing and other commercial material.
 
