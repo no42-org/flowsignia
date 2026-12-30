@@ -5,7 +5,8 @@
     "helpers:pinGitHubActionDigests"
   ],
   "labels": ["dependencies"],
-  "enabledManagers": ["github-actions", "cargo", "dockerfile", "docker-compose", "mise", "custom.regex"],
+  "enabledManagers": ["github-actions", "cargo", "dockerfile", "docker-compose", "mise", "pep621", "custom.regex"],
+  "lockFileMaintenance": { "enabled": true },
   "customManagers": [
     {
       "description": "The blitsbom report image that the Forgejo release workflow runs with docker create; the workflow manager sees no image inside a run step",
