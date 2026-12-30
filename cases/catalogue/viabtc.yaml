@@ -6,3 +6,15 @@
 - name: ViaBTC by the hostname of a mining server
   flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 3333, protocol: 6, hostname: btc.viabtc.io}
   expect: {application: {id: viabtc, evidence: hostname}}
+- name: ViaBTC by the hostname of an alternative mining server
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 3333, protocol: 6, hostname: btc.viabtc.top}
+  expect: {application: {id: viabtc, evidence: hostname}}
+- name: ViaBTC by the hostname of a second alternative mining server
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 3333, protocol: 6, hostname: btc.viabtc.cc}
+  expect: {application: {id: viabtc, evidence: hostname}}
+- name: ViaBTC by the hostname of a European mining server
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 3333, protocol: 6, hostname: btc.powhashing.com}
+  expect: {application: {id: viabtc, evidence: hostname}}
+- name: ViaBTC by the hostname of a European mining server with TLS
+  flow: {src_addr: 192.0.2.10, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 3333, protocol: 6, hostname: btc-ssl.powhashing.com}
+  expect: {application: {id: viabtc, evidence: hostname}}

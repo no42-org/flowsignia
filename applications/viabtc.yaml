@@ -8,4 +8,8 @@ match:
     - names:
         - viabtc.com
         - viabtc.io
-      reference: https://www.viabtc.com/en/blog/Mining-mining-pool-server-node-explained-what-the-endpoint-in-your-miner-configuration-actually-does-942
+        - viabtc.cc
+        - viabtc.top
+        - btc.powhashing.com
+        - btc-ssl.powhashing.com
+      reference: https://www.viabtc.com/en/blog/Mining-viabtc-stratum-url-guide-how-to-choose-the-right-mining-server-851
