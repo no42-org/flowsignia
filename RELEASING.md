@@ -20,6 +20,7 @@ The version of the file format is separate: it is the field `format_version` in 
 5. Add curated notes and publish: `gh release edit vYYYY.M.D --notes-file notes.md --draft=false`.
 
 Every push to `main` refreshes the rolling `preview` prerelease.
+It also builds the SBOM and signs the checksums like a release, so a broken tool shows up there first.
 Tags never move. A broken release is followed by a new one.
 
 ## Signing and provenance

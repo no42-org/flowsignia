@@ -52,8 +52,13 @@ jobs:
         env:
           # Empty unless the repository defines it. Lifts mise's GitHub lookups past the anonymous rate limit.
           MISE_GITHUB_TOKEN: ${{ secrets.MISE_GITHUB_TOKEN }}
-      - name: Image name
-        run: echo "IMAGE=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')" >> "$GITHUB_ENV"
+      - name: Version, name and image
+        run: |
+          {
+            echo "VERSION=$(make -s print-VERSION)"
+            echo "NAME=$(make -s print-NAME)"
+            echo "IMAGE=ghcr.io/$(echo "$GITHUB_REPOSITORY" | tr '[:upper:]' '[:lower:]')"
+          } >> "$GITHUB_ENV"
       - run: make release-build
       - if: hashFiles('Containerfile', 'Dockerfile') != ''
         # image-push builds linux/arm64 on an amd64 runner through QEMU and checks the builder's platforms first.
@@ -71,6 +76,18 @@ jobs:
           make image-push IMAGE_TAG=rc
           digest=$(cat build/image-digest)
           cosign sign --yes "$IMAGE@$digest"
+      # The same steps as in the release, so that a broken tool shows up before a version is tagged.
+      - run: make sbom
+      - uses: no42-org/blitsbom@18c74df8b35e65a857a18fbe0b6ee811d68ddcd6  # v0.9.1
+        with:
+          sbom: dist/${{ env.NAME }}-${{ env.VERSION }}.cdx.json
+          output: dist/${{ env.NAME }}-${{ env.VERSION }}-sbom.html
+          project: ${{ env.NAME }}
+          version: ${{ env.VERSION }}
+      - name: Checksums and signature
+        run: |
+          make -s checksums
+          cosign sign-blob --yes --bundle dist/checksums.txt.sigstore.json dist/checksums.txt
       - name: Refresh rolling preview prerelease
         # Opt out with the repository variable PREVIEW_RELEASE=false for repos that want no rolling prerelease.
         if: vars.PREVIEW_RELEASE != 'false'
