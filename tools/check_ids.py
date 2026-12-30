@@ -19,8 +19,8 @@ def missing_ids(root: Path, base: str) -> list[str]:
         ).stdout
 
     start = git("merge-base", base, "HEAD").strip()
-    listing = git("ls-tree", "-r", "--name-only", start, *FOLDERS)
-    return [path.removesuffix(".yaml") for path in listing.split() if not (root / path).exists()]
+    files = git("ls-tree", "-r", "--name-only", start, *FOLDERS)
+    return [path.removesuffix(".yaml") for path in files.split() if not (root / path).exists()]
 
 
 def main(root: Path) -> int:
