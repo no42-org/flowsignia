@@ -1,0 +1,6 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+- name: a network on Spamhaus DROP
+  requires: [spamhaus-drop]
+  flow: {src_addr: 192.0.2.10, dst_addr: 1.19.0.1, src_port: 50000, dst_port: 443, protocol: 6}
+  expect: {dst_listings: [spamhaus-drop]}

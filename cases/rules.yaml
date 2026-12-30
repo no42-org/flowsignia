@@ -3,7 +3,7 @@
 #
 # One case per matching rule, on a made-up catalogue.
 catalogue:
-  format_version: 1.0.0
+  format_version: 1.1.0
   release: 0.0.0
   complete: true
   applications:
@@ -68,6 +68,19 @@ catalogue:
           - {prefixes: [192.0.2.0/24], reference: https://example.org/}
         asns:
           - {numbers: [64500], reference: https://example.org/}
+  listings:
+    - id: exit
+      name: Exit
+      kind: anonymizer
+      match:
+        addresses:
+          - {prefixes: [192.0.2.7/32], reference: https://example.org/}
+    - id: bad-networks
+      name: Bad Networks
+      kind: malicious
+      match:
+        addresses:
+          - {prefixes: [192.0.2.0/28], reference: https://example.org/}
   sources: {}
 
 
@@ -122,7 +135,7 @@ cases:
     expect: {application: {id: code, evidence: address}}
   - name: an IPv4 address written as IPv6 matches IPv4 prefixes
     flow: {src_addr: 198.51.100.1, dst_addr: '::ffff:192.0.2.1', src_port: 50000, dst_port: 443, protocol: 6}
-    expect: {application: {id: code, evidence: address}, dst_network: {id: cloud, evidence: address}}
+    expect: {application: {id: code, evidence: address}, dst_network: {id: cloud, evidence: address}, dst_listings: [bad-networks]}
   - name: ports match on the side of the address
     flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.200, src_port: 50000, dst_port: 3478, protocol: 17}
     expect: {application: {id: phone, evidence: address}}
@@ -146,7 +159,13 @@ cases:
     expect: {dst_network: {id: carrier, evidence: asn}}
   - name: each side has its own network
     flow: {src_addr: 198.51.100.1, dst_addr: 192.0.2.1, src_port: 50000, dst_port: 443, protocol: 6, src_asn: 64500}
-    expect: {application: {id: code, evidence: address}, src_network: {id: carrier, evidence: asn}, dst_network: {id: cloud, evidence: address}}
+    expect: {application: {id: code, evidence: address}, src_network: {id: carrier, evidence: asn}, dst_network: {id: cloud, evidence: address}, dst_listings: [bad-networks]}
+  - name: an address on two lists gives both, next to the application and the network
+    flow: {src_addr: 198.51.100.1, dst_addr: 192.0.2.7, src_port: 50000, dst_port: 443, protocol: 6}
+    expect: {application: {id: code, evidence: address}, dst_network: {id: cloud, evidence: address}, dst_listings: [bad-networks, exit]}
+  - name: a listed source is reported on the source side, also when written as IPv6
+    flow: {src_addr: '::ffff:192.0.2.7', dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6}
+    expect: {application: {id: code, evidence: address}, src_network: {id: cloud, evidence: address}, src_listings: [bad-networks, exit]}
   - name: nothing matches
     flow: {src_addr: 198.51.100.1, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6}
     expect: {}

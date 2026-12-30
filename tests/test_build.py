@@ -176,6 +176,8 @@ def web(monkeypatch):
                 self.send_header("Location", answer)
             else:
                 self.send_response(200 if answer is not None else 404)
+            if self.path == "/cut":
+                self.send_header("Content-Length", str(len(answer) + 1))
             self.end_headers()
             if self.path == "/slow":
                 for _ in range(40):
@@ -217,11 +219,13 @@ def test_fetch_finds_the_list_on_a_page(web, monkeypatch):
         ("/away", "not https"),
         ("/large", "larger than"),
         ("/page", "no link"),
+        ("/cut", "cut off"),
     ],
 )
 def test_fetch_refuses(web, monkeypatch, path, words):
     address, pages = web
     pages.update({"/away": "http://example.org/list", "/large": b"x" * 11, "/page": b"<html>"})
+    pages["/cut"] = b"192.0.2.1"
     monkeypatch.setattr(build, "LARGEST_LIST", 10)
     key = {"page": f"{address}{path}"} if path == "/page" else {"urls": [f"{address}{path}"]}
     with pytest.raises(Refused, match=words):
@@ -303,3 +307,28 @@ def test_failed_write_leaves_the_old_file(files, monkeypatch):
     assert call(files) == 2
     assert files[1].read_text() == before
     assert len(list(files[1].parent.iterdir())) == 2
+
+
+LISTED = {
+    **CATALOGUE,
+    "listings": [
+        {
+            "id": "bad",
+            "name": "Bad",
+            "kind": "malicious",
+            "match": {"addresses": [{"source": "one", "select": ["web"]}]},
+        }
+    ],
+}
+
+
+def test_listings_are_filled_although_an_application_has_the_same_ranges():
+    done = run(OLD, catalogue=LISTED)
+    assert done["sources"]["one"]["state"] == "fresh"
+    assert done["listings"][0]["match"]["addresses"][0]["prefixes"] == OLD
+
+
+def test_previous_result_without_listings_is_accepted(previous):
+    assert "listings" not in previous
+    done = run(OLD, previous, catalogue=LISTED)
+    assert done["listings"][0]["match"]["addresses"][0]["prefixes"] == OLD

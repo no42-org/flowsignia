@@ -1,0 +1,7 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+id: spamhaus-drop
+format: spamhaus-drop
+urls: [https://www.spamhaus.org/drop/drop_v4.json, https://www.spamhaus.org/drop/drop_v6.json]
+terms: https://www.spamhaus.org/drop/terms/
+credit: (c) The Spamhaus Project SLU

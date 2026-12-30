@@ -71,6 +71,12 @@ def _parts(format: str, document: bytes) -> dict[str, list[str]]:
     """Return the prefixes of a list by the name of their part, "" when it has no parts."""
     if format == "text":
         return {"": document.decode().split()}
+    if format == "spamhaus-drop":
+        *items, metadata = map(json.loads, document.splitlines())
+        # A download that was cut off still has valid lines. Only the count shows it.
+        if metadata.get("records") != len(items):
+            raise Refused("the list is incomplete")
+        return {"": [item["cidr"] for item in items]}
     content = json.loads(document)
     if format == "github-meta":
         return content
@@ -182,7 +188,7 @@ def _items_of(catalogue: dict | None, source: str | None) -> list[dict]:
     """Return the address items that take their prefixes from a source."""
     return [
         item
-        for folder in ("applications", "networks")
+        for folder in ("applications", "networks", "listings")
         for entry in (catalogue or {}).get(folder, [])
         for item in entry.get("match", {}).get("addresses", [])
         if "source" in item and item["source"] == source
@@ -267,10 +273,14 @@ def _request(url: str) -> bytes:
         opener = urllib.request.build_opener(_SecureRedirects)
         with opener.open(request, timeout=SILENCE_SECONDS) as response:
             content = response.read(LARGEST_LIST + 1)
+            # A read with a limit does not complain when the connection ends too early.
+            missing = response.length
     except (OSError, http.client.HTTPException, ValueError) as error:
         raise Refused(f"unreachable: {url}: {error}") from error
     if len(content) > LARGEST_LIST:
         raise Refused(f"larger than {LARGEST_LIST} bytes: {url}")
+    if missing:
+        raise Refused(f"cut off: {url}: {missing} bytes are missing")
     return content
 
 

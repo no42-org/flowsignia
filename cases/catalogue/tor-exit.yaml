@@ -1,0 +1,6 @@
+# Copyright 2026 Ronny Trommer <ronny@no42.org>
+# SPDX-License-Identifier: Apache-2.0
+- name: a connection from a Tor exit
+  requires: [tor-exit]
+  flow: {src_addr: 171.25.193.25, dst_addr: 198.51.100.2, src_port: 50000, dst_port: 443, protocol: 6}
+  expect: {src_listings: [tor-exit]}

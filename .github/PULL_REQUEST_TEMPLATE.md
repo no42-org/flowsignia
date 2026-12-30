@@ -1,6 +1,6 @@
 ## What changes
 
-<!-- Which applications or networks, and why. -->
+<!-- Which applications, networks or listings, and why. -->
 
 ## Checklist
 

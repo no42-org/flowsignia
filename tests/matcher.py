@@ -8,7 +8,10 @@ PROTOCOLS = {6: "tcp", 17: "udp"}
 
 
 def match(catalogue: dict, flow: dict) -> dict:
-    """Return the application of a flow and the network of each side, each with its evidence."""
+    """Return the application of a flow, and the network and listings of each side.
+
+    The application and the networks come with their evidence. Listings are sorted IDs.
+    """
     return {
         "application": _decide(
             catalogue["applications"],
@@ -21,6 +24,8 @@ def match(catalogue: dict, flow: dict) -> dict:
         ),
         "src_network": _network(catalogue, flow, "src"),
         "dst_network": _network(catalogue, flow, "dst"),
+        "src_listings": _listings(catalogue, flow, "src"),
+        "dst_listings": _listings(catalogue, flow, "dst"),
     }
 
 
@@ -31,6 +36,15 @@ def _network(catalogue: dict, flow: dict, side: str) -> dict | None:
             ("address", lambda evidence: _by_address(evidence, flow, (side,))),
             ("asn", lambda evidence: _by_asn(evidence, flow, (side,))),
         ],
+    )
+
+
+def _listings(catalogue: dict, flow: dict, side: str) -> list[str]:
+    """Return every listing that has the address. Unlike a network, none wins over another."""
+    return sorted(
+        entry["id"]
+        for entry in catalogue.get("listings", [])
+        if _by_address(entry.get("match", {}), flow, (side,))
     )
 
 

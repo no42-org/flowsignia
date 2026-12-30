@@ -15,6 +15,8 @@ def repository(tmp_path):
 
     (tmp_path / "applications").mkdir()
     (tmp_path / "applications/alpha.yaml").write_text("id: alpha\n")
+    (tmp_path / "listings").mkdir()
+    (tmp_path / "listings/exit.yaml").write_text("id: exit\n")
     git("init", "-b", "main")
     git("add", ".")
     git("commit", "-m", "start", "--no-gpg-sign")
@@ -24,6 +26,11 @@ def repository(tmp_path):
 def test_removed_id_is_reported(repository):
     (repository / "applications/alpha.yaml").unlink()
     assert missing_ids(repository, "main") == ["applications/alpha"]
+
+
+def test_removed_listing_is_reported(repository):
+    (repository / "listings/exit.yaml").unlink()
+    assert missing_ids(repository, "main") == ["listings/exit"]
 
 
 def test_new_id_is_fine(repository):

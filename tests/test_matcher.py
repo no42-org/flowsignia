@@ -50,6 +50,12 @@ def test_every_active_entry_has_a_case(cases):
         compile_cases(cases, RELEASE)
 
 
+def test_every_active_listing_has_a_case(cases):
+    (cases / "cases/catalogue/tor-exit.yaml").unlink()
+    with pytest.raises(Invalid, match="listings/tor-exit.yaml: no case expects it"):
+        compile_cases(cases, RELEASE)
+
+
 def test_unknown_required_source_is_refused(cases):
     path = cases / "cases/catalogue/github.yaml"
     path.write_text(path.read_text().replace("[github-meta]", "[nowhere]"))
