@@ -3,7 +3,7 @@
 
 [project]
 name = "flowsignia"
-version = "0.0.0"
+version = "2026.12.30"
 description = "Open application signatures for network flows"
 readme = "README.md"
 license = "Apache-2.0"
