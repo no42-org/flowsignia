@@ -1,12 +1,22 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Renovate merges every update, majors included, once all checks are green. It merges itself (platformAutomerge off), because GitHub would wait for the required checks only. A release must be 7 days old, so a compromised one can be caught upstream; registries without release dates, such as ghcr.io, skip the wait. Security fixes known to osv.dev skip it too.",
+  "automerge": true,
+  "platformAutomerge": false,
+  "minimumReleaseAge": "7 days",
+  "minimumReleaseAgeBehaviour": "timestamp-optional",
+  "osvVulnerabilityAlerts": true,
   "extends": [
     "config:recommended",
     "helpers:pinGitHubActionDigests"
   ],
   "labels": ["dependencies"],
   "enabledManagers": ["github-actions", "cargo", "dockerfile", "docker-compose", "mise", "pep621", "custom.regex"],
-  "lockFileMaintenance": { "enabled": true },
+  "lockFileMaintenance": {
+    "description": "A person merges these: a refreshed lock file can hold releases younger than 7 days",
+    "enabled": true,
+    "automerge": false
+  },
   "customManagers": [
     {
       "description": "The blitsbom report image that the Forgejo release workflow runs with docker create; the workflow manager sees no image inside a run step",
@@ -23,12 +33,6 @@
     {
       "matchUpdateTypes": ["major"],
       "addLabels": ["breaking-change"]
-    },
-    {
-      "description": "The tool pins in mise.toml are Renovate's: make check runs with the bumped tool on the pull request, then it merges",
-      "matchManagers": ["mise"],
-      "automerge": true,
-      "automergeType": "pr"
     },
     {
       "description": "Temurin respins with an inflated build number (25.0.5+100000002) ship for Linux only; mise cannot install them on macOS",
